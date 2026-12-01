@@ -1,0 +1,95 @@
+import type { Component } from 'svelte';
+import type { Audience, InvitationData, TemplateProps } from './types';
+import { TEMPLATE_RULES } from './rules';
+import Polaroid from './Polaroid.svelte';
+import Envelope from './Envelope.svelte';
+import GardenLight from './GardenLight.svelte';
+import CoupleClassic from './CoupleClassic.svelte';
+import ParentsClassic from './ParentsClassic.svelte';
+
+/** 编辑器根据这个清单决定显示哪些表单项 */
+export type FieldKey = keyof InvitationData;
+
+export interface TemplateDef {
+	id: string;
+	name: string;
+	description: string;
+	component: Component<TemplateProps>;
+	/** 这个模板会用到的字段（编辑器只显示这些） */
+	fields: FieldKey[];
+	/** 必填字段（发布前校验，来自 rules.ts） */
+	required: readonly FieldKey[];
+	/** 支持的发帖视角（来自 rules.ts）；第一个是新建时的默认值 */
+	audiences: readonly Audience[];
+	/** 照片墙最多显示几张 */
+	galleryMax: number;
+}
+
+const COMMON: FieldKey[] = ['groom', 'bride', 'date', 'venue', 'address', 'music', 'letter', 'schedule', 'gallery'];
+/** 中式红两个模板共用的字段（letter = 邀请正文） */
+const CLASSIC: FieldKey[] = [
+	'groom', 'bride', 'date', 'receptionTime', 'lunar', 'city', 'venue', 'address', 'music', 'coverPhoto',
+	'gallery', 'announcement', 'letter', 'thanksTitle', 'thanksText'
+];
+
+/** 规则统一在 rules.ts 里维护，这里按 id 取出来 */
+const rule = (id: string) => ({ required: TEMPLATE_RULES[id].required, audiences: TEMPLATE_RULES[id].audiences });
+
+export const templates: TemplateDef[] = [
+	{
+		id: 'polaroid',
+		name: '拍立得手帐',
+		description: '方格手帐纸、胶带和拍立得照片，开屏翻开手帐',
+		component: Polaroid,
+		fields: [...COMMON, 'phoneGroom', 'phoneBride', 'coverPhoto', 'endPhoto'],
+		...rule('polaroid'),
+		galleryMax: 6
+	},
+	{
+		id: 'envelope',
+		name: '蜡封信笺',
+		description: '信封蜡封开屏，信笺纸质感，偏复古优雅',
+		component: Envelope,
+		fields: [...COMMON, 'phoneGroom', 'phoneBride', 'seal', 'coverPhoto', 'endPhoto'],
+		...rule('envelope'),
+		galleryMax: 4
+	},
+	{
+		id: 'garden-light',
+		name: '花园微光',
+		description: '推开花园之门，鼠尾草绿与金色细线，清新森系',
+		component: GardenLight,
+		fields: [...COMMON, 'city', 'coverPhoto'],
+		...rule('garden-light'),
+		galleryMax: 6
+	},
+	{
+		id: 'couple-classic',
+		name: '中式红 · 新人版',
+		description: '火漆信封开屏、婚纱相册轮播、婚礼日历与倒计时，新人亲自向亲友发出的邀请',
+		component: CoupleClassic,
+		fields: [...CLASSIC, 'groomAvatar', 'brideAvatar', 'tagline'],
+		...rule('couple-classic'),
+		galleryMax: 12
+	},
+	{
+		id: 'parents-classic',
+		name: '中式红 · 父母版',
+		description: '红纸折页信封，以男方或女方父母名义敬邀亲友，支持长辈署名',
+		component: ParentsClassic,
+		fields: [...CLASSIC, 'audience', 'hosts'],
+		...rule('parents-classic'),
+		galleryMax: 12
+	}
+];
+
+const byId = new Map(templates.map((t) => [t.id, t]));
+
+export function getTemplate(id: string): TemplateDef | undefined {
+	return byId.get(id);
+}
+
+/** 某个视角能用哪些模板（编辑器「选模板」页按发帖人筛选用） */
+export function templatesFor(audience: Audience): TemplateDef[] {
+	return templates.filter((t) => t.audiences.includes(audience));
+}

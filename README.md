@@ -1,6 +1,6 @@
 # 婚礼请帖网站
 
-开发约定见 [CLAUDE.md](./CLAUDE.md)。
+开发约定见 [CLAUDE.md](./CLAUDE.md)，环境变量见 [docs/ENV.md](./docs/ENV.md)（先 `cp .env.example .env`）。
 
 ```bash
 npm install          # 安装依赖（需要 Node 20.19+ 或 22+）

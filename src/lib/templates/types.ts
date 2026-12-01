@@ -1,0 +1,110 @@
+/**
+ * 所有模板共用的数据结构 —— 存在 invitations.data（JSON）里。
+ * 新增字段时：保持可选（?），并在 normalize() 里给默认值，老数据就不用迁移。
+ */
+export interface Photo {
+	/** COS/CDN 上的图片地址；空字符串 = 还没上传，模板显示占位色块 */
+	url: string;
+	caption?: string;
+}
+
+export interface ScheduleItem {
+	time: string; // '16:30'
+	title: string; // '迎宾签到'
+}
+
+/** 谁发出的请帖：新人自己，或男方/女方父母（父母版模板用） */
+export type Audience = 'couple' | 'groom-parents' | 'bride-parents';
+
+/** 署名的长辈，如 { label: '父亲', name: '林建国' } */
+export interface Host {
+	label: string;
+	name: string;
+}
+
+export interface InvitationData {
+	groom: string;
+	bride: string;
+	/** 婚礼开始时间，ISO 8601 且必须带时区，例如 '2027-05-01T17:18:00+08:00' */
+	date: string;
+	/** 城市，如 '杭州'（花园模板首屏/页脚会用到；中式红模板用于高德导航） */
+	city?: string;
+	venue: string;
+	address: string;
+	phoneGroom?: string;
+	phoneBride?: string;
+	/** 背景音乐 URL（COS/CDN） */
+	music?: string;
+	/** 信封模板蜡封上的字，建议两人姓名首字母，如 'Z&N'；不填用两人名字首字 */
+	seal?: string;
+	/** 邀请信正文，按行写；不填用模板自带文案 */
+	letter?: string[];
+	/** 首屏/开屏大图 */
+	coverPhoto?: string;
+	/** 结尾照片 */
+	endPhoto?: string;
+	/** 照片墙。拍立得用前 6 张，信封用前 4 张，花园用前 6 张，中式红用前 12 张 */
+	gallery: Photo[];
+	/** 当天流程 */
+	schedule: ScheduleItem[];
+
+	// ---- 以下字段由中式红模板（couple-classic / parents-classic）使用 ----
+	/** 发请帖的人，默认 'couple'；父母版模板据此决定称呼（儿子/儿媳 或 女儿/女婿） */
+	audience?: Audience;
+	/** 父母版署名的长辈；女方父母版按惯例不公开父母姓名，可以留空 */
+	hosts?: Host[];
+	/** 农历日期文案，如 '农历四月十五' */
+	lunar?: string;
+	/** 迎宾时间 'HH:MM'；不填就只显示开席时间（= date 里的时间） */
+	receptionTime?: string;
+	/** 新郎、新娘头像（新人版的人物卡片） */
+	groomAvatar?: string;
+	brideAvatar?: string;
+	/** 首屏标语，如 '佳期已定 · 敬候佳音' */
+	tagline?: string;
+	/** 宣告语，每行一句；不填用模板自带文案 */
+	announcement?: string[];
+	/** 结尾致谢标题和正文（正文可含换行） */
+	thanksTitle?: string;
+	thanksText?: string;
+}
+
+/** 模板组件统一的 props */
+export interface TemplateProps {
+	data: InvitationData;
+	/** 回执要关联的请帖 id；编辑器预览时可不传 */
+	invitationId?: string;
+	/** 编辑器里实时预览：不渲染开屏和音乐按钮，内容直接可见 */
+	preview?: boolean;
+}
+
+/** 给缺省字段补默认值，模板里就不用到处判空 */
+export function normalize(d: Partial<InvitationData>): InvitationData {
+	return {
+		groom: d.groom ?? '',
+		bride: d.bride ?? '',
+		date: d.date ?? '',
+		city: d.city ?? '',
+		venue: d.venue ?? '',
+		address: d.address ?? '',
+		phoneGroom: d.phoneGroom ?? '',
+		phoneBride: d.phoneBride ?? '',
+		music: d.music ?? '',
+		seal: d.seal ?? '',
+		letter: d.letter?.filter((l) => l.trim()) ?? [],
+		coverPhoto: d.coverPhoto ?? '',
+		endPhoto: d.endPhoto ?? '',
+		gallery: d.gallery ?? [],
+		schedule: d.schedule ?? [],
+		audience: d.audience ?? 'couple',
+		hosts: d.hosts?.filter((h) => h.name.trim()) ?? [],
+		lunar: d.lunar ?? '',
+		receptionTime: d.receptionTime ?? '',
+		groomAvatar: d.groomAvatar ?? '',
+		brideAvatar: d.brideAvatar ?? '',
+		tagline: d.tagline ?? '',
+		announcement: d.announcement?.filter((l) => l.trim()) ?? [],
+		thanksTitle: d.thanksTitle ?? '',
+		thanksText: d.thanksText ?? ''
+	};
+}
