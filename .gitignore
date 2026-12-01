@@ -7,5 +7,8 @@ node_modules
 !.env.example
 /data/*.db
 /data/*.db-*
+/data/backups/
+# 真实请帖资料（姓名、地点等），只放本地，数据库里有一份
+/data/invitations/
 .DS_Store
 vite.config.*.timestamp-*

@@ -3,9 +3,12 @@
  * 新增字段时：保持可选（?），并在 normalize() 里给默认值，老数据就不用迁移。
  */
 export interface Photo {
-	/** COS/CDN 上的图片地址；空字符串 = 还没上传，模板显示占位色块 */
+	/** COS 对象键（如 inv/<请帖id>/photos/a.webp）；旧数据可能是完整网址；空字符串 = 还没上传，模板显示占位色块 */
 	url: string;
 	caption?: string;
+	/** 原图宽高（导入/上传时读出来），页面可以提前占位 */
+	width?: number;
+	height?: number;
 }
 
 export interface ScheduleItem {
@@ -33,7 +36,7 @@ export interface InvitationData {
 	address: string;
 	phoneGroom?: string;
 	phoneBride?: string;
-	/** 背景音乐 URL（COS/CDN） */
+	/** 背景音乐的 COS 对象键。媒体字段都存对象键，渲染时用 $lib/media 的 withMedia() 换成网址 */
 	music?: string;
 	/** 信封模板蜡封上的字，建议两人姓名首字母，如 'Z&N'；不填用两人名字首字 */
 	seal?: string;
@@ -67,6 +70,8 @@ export interface InvitationData {
 	/** 结尾致谢标题和正文（正文可含换行） */
 	thanksTitle?: string;
 	thanksText?: string;
+	/** 微信分享图的 COS 对象键（分享卡片在上线阶段接入） */
+	shareImage?: string;
 }
 
 /** 模板组件统一的 props */
@@ -105,6 +110,7 @@ export function normalize(d: Partial<InvitationData>): InvitationData {
 		tagline: d.tagline ?? '',
 		announcement: d.announcement?.filter((l) => l.trim()) ?? [],
 		thanksTitle: d.thanksTitle ?? '',
-		thanksText: d.thanksText ?? ''
+		thanksText: d.thanksText ?? '',
+		shareImage: d.shareImage ?? ''
 	};
 }

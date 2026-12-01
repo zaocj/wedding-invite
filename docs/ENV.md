@@ -7,6 +7,7 @@
 | 变量 | 用在哪 | 说明 |
 | --- | --- | --- |
 | `DATABASE_URL` | 服务端 | SQLite 文件路径，默认 `data/app.db` |
+| `PUBLIC_MEDIA_BASE_URL` | 浏览器 + 脚本 | 图片/音乐的访问域名，如 `https://image.minvitation.site`（只填域名）。数据库存 COS 对象键，渲染时由 `$lib/media` 拼成网址；`npm run db:import` 也用它检查文件是否存在 |
 | `PUBLIC_AMAP_KEY` | 浏览器 | 高德 Web 端（JS API）Key。新人版模板用它显示内嵌地图；不填就只显示场地卡片和导航按钮 |
 | `PUBLIC_AMAP_SECURITY_CODE` | 浏览器 | 与上面 Key 配对的安全密钥（JS API 2.0 要求） |
 
@@ -25,7 +26,6 @@
 | `COS_SECRET_KEY` | 腾讯云 API 密钥。同上，只放服务端 |
 | `COS_BUCKET` | 存储桶名，形如 `名称-APPID`（旧项目用的是广州地域的桶） |
 | `COS_REGION` | 地域，如 `ap-guangzhou` |
-| `COS_PUBLIC_BASE_URL` | 图片公开访问的 HTTPS 域名（只填域名，不含路径），旧项目是 `https://image.minvitation.site` |
 
 旧项目里实际的路径约定：照片在 `myphotos/`、用户相册在 `usersphotos/{slug}/`，音频目录名是 **`auido/`**（拼写就是这样，不是 audio）。
 

@@ -7,11 +7,12 @@
 <script lang="ts">
 	import type { TemplateProps } from './types';
 	import { normalize } from './types';
+	import { withMedia } from '$lib/media';
 	import { amapUrl, clock12, dateTexts } from './format';
 
 	let { data: raw, invitationId = '', preview = false }: TemplateProps = $props();
 
-	const data = $derived(normalize(raw));
+	const data = $derived(withMedia(normalize(raw)));
 	const t = $derived(dateTexts(data.date));
 	const couple = $derived(`${data.groom} & ${data.bride}`);
 	const gallery = $derived(data.gallery.slice(0, 6));

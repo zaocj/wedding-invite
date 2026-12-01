@@ -22,13 +22,14 @@
 <script lang="ts">
 	import type { TemplateProps } from './types';
 	import { normalize } from './types';
+	import { withMedia } from '$lib/media';
 	import { amapUrl, dateTexts, monthGrid, TONES } from './format';
 	import { ICONS } from './icons';
 	import { env } from '$env/dynamic/public';
 
 	let { data: raw, preview = false }: TemplateProps = $props();
 
-	const data = $derived(normalize(raw));
+	const data = $derived(withMedia(normalize(raw)));
 	const t = $derived(dateTexts(data.date));
 	const couple = $derived(`${data.groom} & ${data.bride}`);
 	const gallery = $derived(data.gallery.slice(0, 12));
@@ -571,7 +572,7 @@
 	/* ---------- 致谢 ---------- */
 	.thx { padding: 96px 0 64px; background: var(--cream); }
 	.thx-rb { position: absolute; top: -32px; left: 50%; width: 130%; max-width: none; transform: translateX(-50%); opacity: 0.3; mix-blend-mode: multiply; pointer-events: none; }
-	.thx h2 { font: 400 36px/1.4 var(--cali); color: var(--primary); }
+	.thx h2 { font: 400 36px/1.4 var(--cali); color: var(--primary); text-wrap: balance; }
 	.thx-msg { margin-top: 24px; white-space: pre-line; line-height: 2; color: rgba(47, 42, 38, 0.7); }
 	.thx-sign { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 40px; }
 	.thx-sign img { height: 56px; width: auto; }

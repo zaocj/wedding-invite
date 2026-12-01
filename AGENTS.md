@@ -34,7 +34,8 @@ src/routes/[slug]/      请帖页（SSR，csr=false）
 src/routes/api/rsvp/    出席回执
 static/js/              请帖页用的原生 JS（invite.js 公共 + 每个模板一个开屏脚本）
 drizzle/                迁移 SQL（drizzle-kit 生成，要提交到 git）
-scripts/                migrate.js（纯 JS，服务器可直接跑）、seed.ts（本地测试数据）
+scripts/                migrate.js（纯 JS，服务器可直接跑）、seed.ts（本地测试数据）、import-invitation.ts（导入真实请帖 JSON）
+src/lib/media.ts        COS 对象键 → 网址（mediaUrl / withMedia），依赖 $env，脚本里不能 import
 ```
 
 ## 模板约定
@@ -69,6 +70,28 @@ scripts/                migrate.js（纯 JS，服务器可直接跑）、seed.ts
 - 连接时开 `journal_mode=WAL`、`synchronous=NORMAL`、`foreign_keys=ON`、`busy_timeout=5000`（见 `client.ts`）。
 - 改表流程：改 `schema.ts` → `npm run db:generate` → 检查 `drizzle/` 里新 SQL → `npm run db:migrate`。不要用 `drizzle-kit push`。
 
+## 图片 / 音乐存储（腾讯云 COS）
+> 实现在 `src/lib/media.ts`：`mediaUrl(key, preset?)` 和 `withMedia(data)`。
+
+- **数据库只存 COS 对象键，不存完整网址**。例：`inv/<请帖id>/photos/k3f9x2.webp`，不要写 `https://image.xxx.com/...`。
+  页面渲染时由 `mediaUrl(key, preset?)` 拼上 `PUBLIC_MEDIA_BASE_URL` 和缩图参数（腾讯云数据万象 `?imageMogr2/...`），`preset` 取 `cover` / `gallery` / `avatar`。
+  模板里不许手拼网址：组件开头写 `const data = $derived(withMedia(normalize(raw)))`，之后 data 里的媒体字段就是网址；新增媒体字段要同时加进 `withMedia()`。值以 `https://` 开头时当旧数据的完整网址原样返回。
+- **一份请帖一个目录，用请帖 id 命名，不用 slug**（slug 是链接，新人会改；id 不变）：
+  ```
+  inv/<请帖id>/photos/<随机名>.webp   新人上传的照片
+  inv/<请帖id>/music/<随机名>.mp3     新人自己上传的音乐，只给这份请帖用
+  music/library/<文件名>.mp3          公共曲库，所有请帖共用，只读
+  ```
+- **新人上传的歌不进 `music/library/`**：曲库只由管理员维护，浏览器的临时密钥对 `music/library/` 没有写权限。
+  原因：曲库是给所有新人选的公开列表，不能混进别人的私人歌曲；用户能写曲库就能覆盖、删除公共的歌；版权和内容不受控。
+  觉得某首用户上传的歌好，由管理员复制一份到 `music/library/`。
+- **文件名用随机名**（如 `crypto.randomUUID()` 截短），不用原文件名：同名不覆盖、别人猜不到地址。
+- **相册顺序存在数据库**（`gallery` 数组的顺序），不靠文件名排序；照片同时存 `width` / `height`，页面提前占位。
+- 删请帖时整个 `inv/<请帖id>/` 前缀一起删。
+- 浏览器上传用 STS 临时密钥直传，权限只给 `inv/<请帖id>/*` 的写入；永久 SecretId/SecretKey 只放服务器 `.env`，不能进代码、文档或前端。
+- 旧项目（min-shining-star）留下的 `myphotos/`、`usersphotos/<slug>/`、`auido/`（拼写就是这样）原样保留不挪，导入旧数据时直接引用这些对象键；新上传的一律走 `inv/<请帖id>/`。
+- 环境变量见 `docs/ENV.md`。
+
 ## slug
 小写字母/数字/`-`，2–40 位。保留词见 `src/lib/server/slug.ts`（editor、api、admin、login 等），新增顶级路由时要同步加进去。
 
@@ -85,6 +108,7 @@ scripts/                migrate.js（纯 JS，服务器可直接跑）、seed.ts
 npm install          # 安装依赖（Node 20.19+ / 22）
 npm run db:migrate   # 应用 drizzle/ 下的迁移（生成 data/app.db）
 npm run db:seed      # 写入测试请帖 /demo-polaroid /demo-envelope /demo-garden-light
+npm run db:import -- data/invitations/<id>.json [--dry-run]   # 导入真实请帖（先校验、查 COS、备份数据库）
 npm run dev          # http://localhost:5173
 npm run check        # svelte-check 类型检查，必须 0 错误 0 警告
 npm run build        # 生产构建到 build/，node build 运行（默认端口 3000）

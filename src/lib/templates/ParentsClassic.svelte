@@ -7,12 +7,13 @@
 <script lang="ts">
 	import type { TemplateProps } from './types';
 	import { normalize } from './types';
+	import { withMedia } from '$lib/media';
 	import { amapUrl, dateTexts, TONES } from './format';
 	import { ICONS } from './icons';
 
 	let { data: raw, preview = false }: TemplateProps = $props();
 
-	const data = $derived(normalize(raw));
+	const data = $derived(withMedia(normalize(raw)));
 	const t = $derived(dateTexts(data.date));
 	const brideSide = $derived(data.audience === 'bride-parents');
 	/** 称呼和顺序跟着视角走：男方父母 → 儿子、儿媳；女方父母 → 女儿、女婿 */
