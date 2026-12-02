@@ -11,7 +11,7 @@
 	import { amapUrl, dateTexts, TONES } from './format';
 	import { ICONS } from './icons';
 
-	let { data: raw, preview = false }: TemplateProps = $props();
+	let { data: raw, invitationId = '', preview = false }: TemplateProps = $props();
 
 	const data = $derived(withMedia(normalize(raw)));
 	const t = $derived(dateTexts(data.date));
@@ -178,6 +178,49 @@
 				{/each}
 			</div>
 		</div>
+
+		<section class="rsvp rv" id="rsvp" aria-label="出席回执">
+			<div class="rsvp-head">
+				<h2>出席回执</h2>
+				<p>敬请惠赐回执，以便为您安排席位</p>
+			</div>
+			<form
+				class="rsvp-form"
+				method="post"
+				action="/api/rsvp"
+				autocomplete="off"
+				data-rsvp
+				data-ok="ok"
+				data-ok-yes={t.monthDayZh ? `{name}，回执已收到！${t.monthDayZh}，恭候光临` : '{name}，回执已收到！恭候光临'}
+				data-ok-no="{'{name}'}，感谢告知，心意已收到"
+			>
+				<input type="hidden" name="invitationId" value={invitationId} />
+				<div class="field">
+					<label for="pc-n">您的姓名</label>
+					<input id="pc-n" name="name" type="text" maxlength="40" placeholder="请填写您的姓名" required />
+				</div>
+				<div class="field">
+					<label for="pc-c">出席人数</label>
+					<select id="pc-c" name="guests">
+						<option value="1">1 人</option>
+						<option value="2">2 人</option>
+						<option value="3">3 人</option>
+						<option value="4">4 人</option>
+						<option value="5">5 人及以上</option>
+						<option value="0">本次不便出席</option>
+					</select>
+				</div>
+				<div class="field">
+					<label for="pc-w">祝福留言</label>
+					<textarea id="pc-w" name="message" rows="3" maxlength="500" placeholder="选填，写下对新人的祝福或备注"></textarea>
+				</div>
+				<button class="nav-btn rsvp-btn" type="submit">提交回执</button>
+			</form>
+			<div class="rsvp-ok" id="ok" role="status">
+				<span class="xi-box" aria-hidden="true">囍</span>
+				<p data-ok-text></p>
+			</div>
+		</section>
 
 		<footer class="footer rv">
 			<span class="xi-box" aria-hidden="true">囍</span>
@@ -347,6 +390,34 @@
 	.cd-values > div { display: flex; flex-direction: column; gap: 8px; min-width: 40px; }
 	.cd-values strong { font-size: clamp(30px, 5vw, 44px); font-weight: 400; line-height: 1.2; font-variant-numeric: tabular-nums; }
 	.cd-values span { color: var(--muted); font-size: 12px; }
+
+	.rsvp { padding: 34px 20px; background: var(--deep); margin: 36px -5px 0; border: 1px solid #d6ab6e40; }
+	.rsvp-head { text-align: center; margin-bottom: 24px; }
+	.rsvp-head h2 { font-size: 32px; letter-spacing: 0.1em; }
+	.rsvp-head p { margin-top: 8px; font-size: 13px; letter-spacing: 0.1em; color: var(--muted); }
+	.rsvp-form { display: grid; gap: 18px; }
+	.field { display: grid; gap: 8px; }
+	.field label { font-size: 13px; letter-spacing: 0.12em; color: var(--muted); }
+	.field input, .field select, .field textarea {
+		width: 100%; padding: 11px 12px; border: 1px solid #d6ab6e80; border-radius: 0;
+		background: rgba(165, 16, 32, 0.4); color: var(--gold); font-family: inherit; font-size: 16px; line-height: 1.5;
+		transition: border-color 0.2s, background 0.2s;
+	}
+	.field select {
+		appearance: none; -webkit-appearance: none; padding-right: 36px;
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23f3d9a0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+		background-repeat: no-repeat; background-position: right 12px center;
+	}
+	.field select option { background: var(--deep); color: var(--gold); }
+	.field textarea { resize: vertical; min-height: 84px; }
+	.field input::placeholder, .field textarea::placeholder { color: rgba(228, 189, 140, 0.55); }
+	.field input:focus, .field select:focus, .field textarea:focus {
+		outline: none; border-color: var(--gold); background: rgba(165, 16, 32, 0.65);
+	}
+	.rsvp-btn { border: 0; margin-top: 4px; font-weight: 500; }
+	.rsvp-btn:disabled { opacity: 0.6; cursor: wait; }
+	.rsvp-ok { display: none; padding: 16px 8px 4px; text-align: center; }
+	.rsvp-ok p { font-size: 15px; line-height: 1.9; letter-spacing: 0.08em; }
 
 	.footer { padding: 44px 0 calc(70px + env(safe-area-inset-bottom)); text-align: center; }
 	.footer-msg { font-size: 16px; line-height: 2; letter-spacing: 0.08em; white-space: pre-line; }

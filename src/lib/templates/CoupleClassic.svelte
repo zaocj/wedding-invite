@@ -27,7 +27,7 @@
 	import { ICONS } from './icons';
 	import { env } from '$env/dynamic/public';
 
-	let { data: raw, preview = false }: TemplateProps = $props();
+	let { data: raw, invitationId = '', preview = false }: TemplateProps = $props();
 
 	const data = $derived(withMedia(normalize(raw)));
 	const t = $derived(dateTexts(data.date));
@@ -294,6 +294,52 @@
 						</div>
 					</div>
 				{/if}
+			</div>
+		</section>
+
+		<!-- 出席回执 -->
+		<section class="rsvp blush" id="rsvp">
+			<div class="wrap narrow">
+				{@render heading('出席回执')}
+				<div class="rsvp-card rv">
+					<form
+						class="rsvp-form"
+						method="post"
+						action="/api/rsvp"
+						autocomplete="off"
+						data-rsvp
+						data-ok="ok"
+						data-ok-yes={t.monthDayZh ? `{name}，回执已收到！${t.monthDayZh}，期待与您相见` : '{name}，回执已收到！期待与您相见'}
+						data-ok-no="{'{name}'}，感谢告知，祝福我们已收到"
+					>
+						<p class="rsvp-sub">诚邀您填写回执，以便我们为您安排席位</p>
+						<input type="hidden" name="invitationId" value={invitationId} />
+						<div class="field">
+							<label for="cc-n">您的姓名</label>
+							<input id="cc-n" name="name" type="text" maxlength="40" placeholder="请填写您的姓名" required />
+						</div>
+						<div class="field">
+							<label for="cc-c">出席人数</label>
+							<select id="cc-c" name="guests">
+								<option value="1">1 人</option>
+								<option value="2">2 人</option>
+								<option value="3">3 人</option>
+								<option value="4">4 人</option>
+								<option value="5">5 人及以上</option>
+								<option value="0">这次去不了</option>
+							</select>
+						</div>
+						<div class="field">
+							<label for="cc-w">祝福留言</label>
+							<textarea id="cc-w" name="message" rows="3" maxlength="500" placeholder="选填，写下对我们的祝福或备注"></textarea>
+						</div>
+						<button class="pill rsvp-btn" type="submit">提交回执</button>
+					</form>
+					<div class="rsvp-ok" id="ok" role="status">
+						<img src="{ART}/double-happiness-bg.webp" alt="囍" />
+						<p data-ok-text></p>
+					</div>
+				</div>
 			</div>
 		</section>
 
@@ -568,6 +614,38 @@
 	.cal-day { position: relative; display: flex; align-items: center; justify-content: center; width: 26px; height: 24px; }
 	.cal-day svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--champagne); }
 	.cal-day b { position: relative; font-size: 11px; color: var(--primary-dark); }
+
+	/* ---------- 出席回执 ---------- */
+	.rsvp { padding: 96px 0; }
+	.rsvp-card {
+		max-width: 520px; margin: 0 auto; padding: 32px 24px; text-align: left;
+		border: 1px solid rgba(243, 223, 195, 0.85); border-radius: 16px; background: rgba(255, 255, 255, 0.78);
+		box-shadow: 0 10px 15px -3px rgba(147, 20, 52, 0.05);
+	}
+	.rsvp-sub { text-align: center; font-size: 13px; letter-spacing: 0.14em; color: var(--sand); margin-bottom: 6px; }
+	.rsvp-form { display: grid; gap: 18px; }
+	.field { display: grid; gap: 8px; }
+	.field label { font-size: 13px; letter-spacing: 0.16em; color: var(--wine); }
+	.field input, .field select, .field textarea {
+		width: 100%; padding: 11px 14px; border: 1px solid rgba(147, 20, 52, 0.22); border-radius: 10px;
+		background: var(--cream); color: var(--ink); font-family: inherit; font-size: 16px; line-height: 1.5;
+		transition: border-color 0.2s, box-shadow 0.2s;
+	}
+	.field select {
+		appearance: none; -webkit-appearance: none; padding-right: 38px;
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23931434' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+		background-repeat: no-repeat; background-position: right 12px center;
+	}
+	.field textarea { resize: vertical; min-height: 84px; }
+	.field input::placeholder, .field textarea::placeholder { color: rgba(160, 139, 116, 0.65); }
+	.field input:focus, .field select:focus, .field textarea:focus {
+		outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(147, 20, 52, 0.12);
+	}
+	.rsvp-btn { justify-content: center; width: 100%; margin-top: 6px; padding-left: 40px; padding-right: 40px; }
+	.rsvp-btn:disabled { opacity: 0.6; cursor: wait; }
+	.rsvp-ok { display: none; padding: 24px 8px 8px; text-align: center; }
+	.rsvp-ok img { height: 48px; width: auto; margin: 0 auto 16px; opacity: 0.9; }
+	.rsvp-ok p { font-size: 15px; line-height: 1.9; letter-spacing: 0.08em; color: var(--primary); }
 
 	/* ---------- 致谢 ---------- */
 	.thx { padding: 96px 0 64px; background: var(--cream); }
