@@ -10,6 +10,7 @@
 	import { fontCssUrls, withMedia } from "$lib/media";
 	import { amapUrl, dateTexts, TONES } from "./format";
 	import { ICONS } from "./icons";
+	import { env } from "$env/dynamic/public";
 	import { ICP_URL, icpNumber } from "$lib/site";
 	import inviteJs from "$lib/scripts/invite.js?url&no-inline";
 	import coverJs from "$lib/scripts/parents-classic.js?url&no-inline";
@@ -37,7 +38,7 @@
 	);
 	const names = $derived(children.map((c) => c.name).join(" & "));
 	const roles = $derived(
-		brideSide ? "爱女与女婿新婚之喜" : "爱子与儿媳新婚之喜",
+		brideSide ? "爱女囍女婿新婚之喜" : "爱子囍儿媳新婚之喜",
 	);
 	const hostLine = $derived(
 		data.hosts?.length
@@ -70,6 +71,10 @@
 			"山河远阔，人间烟火，感恩一路相伴。\n期待在最好的时节，与您共赴这场爱的盛宴。",
 	);
 	const pad = (n: number) => String(n).padStart(2, "0");
+	const mapKeyword = $derived(data.venue || data.address);
+	/** 配了高德 key 才加载内嵌地图（由 invite.js 的 [data-amap] 处理），否则只显示场地占位 */
+	const amapKey = env.PUBLIC_AMAP_KEY ?? "";
+	const amapSec = env.PUBLIC_AMAP_SECURITY_CODE ?? "";
 	const fontLinks = fontCssUrls(["ma-shan-zheng", "noto-serif-sc"]);
 	const icp = icpNumber();
 </script>
@@ -225,9 +230,21 @@
 					<dd>{data.venue}<small>{data.address}</small></dd>
 				</div>
 			</dl>
+			<div class="event-map-wrap">
+				<div
+					class="event-map"
+					data-amap={!preview && amapKey ? amapKey : null}
+					data-amap-sec={amapSec || null}
+					data-keyword={mapKeyword}
+					data-city={data.city || null}
+				>
+					<span class="map-name">{mapKeyword}</span>
+					{#if !amapKey}<span class="map-hint">请点击下方按钮查看路线</span>{/if}
+				</div>
+			</div>
 			<a
 				class="nav-btn"
-				href={amapUrl(data.venue || data.address, data.city)}
+				href={amapUrl(mapKeyword, data.city)}
 				target="_blank"
 				rel="noopener"
 			>
@@ -919,6 +936,40 @@
 		margin-top: 6px;
 		color: var(--muted);
 		font-size: 13px;
+	}
+	.event-map-wrap {
+		border: 1px solid var(--rule);
+		padding: 5px;
+		margin-bottom: 20px;
+	}
+	.event-map {
+		position: relative;
+		overflow: hidden;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 10px;
+		height: 240px;
+		padding: 0 16px;
+		text-align: center;
+		letter-spacing: normal;
+		background:
+			radial-gradient(rgba(246, 212, 134, 0.08) 1px, transparent 1px) 0 0 / 20px 20px,
+			rgba(165, 16, 32, 0.45);
+	}
+	.map-name {
+		position: relative;
+		font-family: var(--cali);
+		font-size: 24px;
+		letter-spacing: 0.08em;
+		color: var(--gold);
+	}
+	.map-hint {
+		position: relative;
+		font-size: 12px;
+		letter-spacing: 0.1em;
+		color: var(--muted);
 	}
 	.nav-btn {
 		display: flex;
