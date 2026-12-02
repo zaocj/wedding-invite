@@ -36,8 +36,8 @@ src/routes/[slug]/      请帖页（SSR，csr=false）
 src/routes/api/rsvp/    出席回执
 src/lib/scripts/        请帖页用的原生 JS（invite.js 公共 + 每个模板一个开屏脚本，通过 `?url&no-inline` 引入，构建期自动带内容 hash）
 drizzle/                迁移 SQL（drizzle-kit 生成，要提交到 git）
-scripts/                migrate.js（纯 JS，服务器可直接跑）、seed.ts（本地测试数据）、import-invitation.ts（导入真实请帖 JSON）
-src/lib/media.ts        COS 对象键 → 网址（mediaUrl / withMedia），依赖 $env，脚本里不能 import
+scripts/                migrate.js（纯 JS，服务器可直接跑）、seed.ts（本地测试数据）、import-invitation.ts（导入真实请帖 JSON）、fetch-google-fonts.ts（拉取字体切片）；均会自动读取 `.env`
+src/lib/media.ts        COS 对象键 → 网址（mediaUrl / withMedia / fontCssUrls），依赖 $env，脚本里不能 import
 ```
 
 ## 模板约定
@@ -124,13 +124,13 @@ src/lib/media.ts        COS 对象键 → 网址（mediaUrl / withMedia），依
 ## 部署备忘
 - adapter-node 在 Caddy 后面：设置 `ORIGIN=https://你的域名`（否则表单 POST 会被 CSRF 检查拒绝），`DATABASE_URL` 指向数据目录；再设 `ADDRESS_HEADER=X-Forwarded-For`、`XFF_DEPTH=1`，否则回执限流拿到的 IP 全是 127.0.0.1。
 - 回执限流计数在进程内存里，所以 pm2 只能跑**单实例**（fork 模式），不要开 cluster。
-- 服务器上只需 `npm ci --omit=dev` + `node scripts/migrate.js` + `pm2 start build/index.js`。
+- 服务器上只需 `npm ci --omit=dev` + `node scripts/migrate.js` + `pm2 start build/index.js`（adapter-node 不会自动读 `.env`，环境变量需配在 pm2 配置里或用 `node --env-file=.env build/index.js`）。
 
 ## 常用命令
 ```bash
 npm install          # 安装依赖（Node 20.19+ / 22）
 npm run db:migrate   # 应用 drizzle/ 下的迁移（生成 data/app.db）
-npm run db:seed      # 写入测试请帖 /demo-polaroid /demo-envelope /demo-garden-light
+npm run db:seed      # 写入 6 份测试请帖（5 套模板，父母版含男方/女方两视角）
 npm run db:import -- data/invitations/<id>.json [--dry-run]   # 导入真实请帖（先校验、查 COS、备份数据库）
 npm run fonts:fetch  # 拉取 Google Fonts 切片到 data/fonts/（上传到 COS fonts/ 用）
 npm run dev          # http://localhost:5173
@@ -142,7 +142,7 @@ npm run db:studio    # 可视化查看数据库
 
 ## 改完代码后怎么自检
 1. `npm run check` 0 错误 0 警告（出现 css_unused_selector 警告，通常是动态 class 没写 `:global(...)`）。
-2. `npm run dev` 后打开三个 demo 请帖：开屏能点开、倒计时在走、滚动出现动画正常、回执能提交。
+2. `npm run dev` 后打开各模板 demo 请帖：开屏能点开、倒计时在走、滚动出现动画正常、回执能提交（5 套模板均已接入 `form[data-rsvp]`）。
 3. 请帖页的 HTML 里除了 `/_app/immutable/assets/*.js`（交互脚本）不应出现其它 `<script>`（即没有 Svelte 运行时），响应头带 `s-maxage=604800`。
 4. 改了模板样式时，用手机宽度（390px）对比修改前后的截图。
 
@@ -152,7 +152,7 @@ npm run db:studio    # 可视化查看数据库
 - `scripts/migrate.js` 必须保持纯 JS（服务器不装 tsx）。`scripts/seed.ts` 不能 import `.svelte` 文件。
 - 模板里不要写死新人姓名、日期、地点等任何文案，一律从 `data` 读取；默认文案写成「`data.xxx` 为空时的回退值」。
 - 同一页面里只会渲染一个模板，但编辑器预览会和编辑器 UI 同屏：不要给 `html`/`body` 加样式（`body.lock`、`body.shown` 这两个状态 class 例外）。
-- 不要提交 `data/*.db`、`.env`。
+- 不要提交 `data/*.db`、`data/fonts/`、`.env`。
 
 ## 还没做（以后再做）
 登录、支付、微信分享卡片、编辑器 `/editor/[id]`、上传接口的登录校验（`/api/upload-url` 已写好，生产环境暂时返回 403）、发布与 CDN 刷新、后台 `/admin/[id]`。

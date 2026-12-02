@@ -7,7 +7,7 @@
 | 变量 | 用在哪 | 说明 |
 | --- | --- | --- |
 | `DATABASE_URL` | 服务端 | SQLite 文件路径，默认 `data/app.db` |
-| `PUBLIC_MEDIA_BASE_URL` | 浏览器 + 脚本 | 图片/音乐的访问域名，如 `https://image.minvitation.site`（只填域名）。数据库存 COS 对象键，渲染时由 `$lib/media` 拼成网址；`npm run db:import` 也用它检查文件是否存在 |
+| `PUBLIC_MEDIA_BASE_URL` | 浏览器 + 脚本 | 图片/音乐/字体切片的访问域名，如 `https://image.minvitation.site`（只填域名）。数据库存 COS 对象键，渲染时由 `$lib/media`（`mediaUrl` / `fontCssUrls`）拼成网址；`npm run db:import` 也用它检查文件是否存在 |
 | `PUBLIC_AMAP_KEY` | 浏览器 | 高德 Web 端（JS API）Key。新人版模板用它显示内嵌地图；不填就只显示场地卡片和导航按钮 |
 | `PUBLIC_AMAP_SECURITY_CODE` | 浏览器 | 与上面 Key 配对的安全密钥（JS API 2.0 要求） |
 
@@ -33,4 +33,4 @@
 
 建议给这对密钥用 CAM 子账号，只授权这个存储桶的 `PutObject`（以后做删除再加 `DeleteObject`、`GetBucket`），不要用主账号密钥。
 
-存储桶 CORS（COS 控制台 → 安全管理 → 跨域访问 CORS 设置）：来源填正式域名和 `http://localhost:5173`，方法勾 `PUT`，Allow-Headers 填 `*`，Expose-Headers 填 `ETag`。
+存储桶 CORS（COS 控制台 → 安全管理 → 跨域访问 CORS 设置）：来源填正式域名和 `http://localhost:5173`，方法勾 `GET`、`HEAD`、`PUT`（`GET/HEAD` 给跨域 `.woff2` 字体用，`PUT` 给浏览器直传用），Allow-Headers 填 `*`，Expose-Headers 填 `ETag`。若走了 CDN，还需在 CDN 响应头里配 `Access-Control-Allow-Origin`。
