@@ -16,7 +16,8 @@
     "db:migrate": "node scripts/migrate.js",
     "db:seed": "tsx scripts/seed.ts",
     "db:import": "tsx scripts/import-invitation.ts",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "fonts:fetch": "NODE_USE_ENV_PROXY=1 tsx scripts/fetch-google-fonts.ts"
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",

@@ -10,5 +10,7 @@ node_modules
 /data/backups/
 # 真实请帖资料（姓名、地点等），只放本地，数据库里有一份
 /data/invitations/
+# 本地拉取的 Google Fonts 分片（上传到 COS 用，不进 git）
+/data/fonts/
 .DS_Store
 vite.config.*.timestamp-*
