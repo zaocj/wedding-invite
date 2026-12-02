@@ -34,7 +34,7 @@ src/lib/server/cos.ts   COS 客户端（cos-nodejs-sdk-v5）+ 预签名上传 pr
 src/routes/api/upload-url/  申请上传地址（登录做好前只在 dev 开放）
 src/routes/[slug]/      请帖页（SSR，csr=false）
 src/routes/api/rsvp/    出席回执
-static/js/              请帖页用的原生 JS（invite.js 公共 + 每个模板一个开屏脚本）
+src/lib/scripts/        请帖页用的原生 JS（invite.js 公共 + 每个模板一个开屏脚本，通过 `?url&no-inline` 引入，构建期自动带内容 hash）
 drizzle/                迁移 SQL（drizzle-kit 生成，要提交到 git）
 scripts/                migrate.js（纯 JS，服务器可直接跑）、seed.ts（本地测试数据）、import-invitation.ts（导入真实请帖 JSON）
 src/lib/media.ts        COS 对象键 → 网址（mediaUrl / withMedia），依赖 $env，脚本里不能 import
@@ -43,20 +43,20 @@ src/lib/media.ts        COS 对象键 → 网址（mediaUrl / withMedia），依
 ## 模板约定
 - 模板 props 统一为 `TemplateProps`：`{ data: InvitationData; invitationId?: string; preview?: boolean }`。
   组件里先 `normalize(data)` 补默认值。所有文字、照片、日期都来自 data，不许写死。
-- `preview = true`（编辑器实时预览）时：不渲染开屏和音乐按钮、不加载 static JS、内容直接可见。
+- `preview = true`（编辑器实时预览）时：不渲染开屏和音乐按钮、不加载交互脚本、内容直接可见。
 - 模板根元素是 `<div class="root">`，原稿里 `:root` / `body` 上的样式放到 `.root` 上，避免在编辑器里污染页面。
 - **JS 运行时才加上的 class**（`in`、`go`、`open`、`shown`、`lock`、`on`、`has`…）在 CSS 里必须写 `:global(...)`，
   例如 `.rv:global(.in)`、`#cv:global(.go) .bk`、`:global(body.shown) .mb:global(.has)`，否则 Svelte 会把选择器当成没用到而删掉。
   JS 动态创建的元素（如花瓣 `.pt`）样式和 keyframes 都要全局：`:global(.pt)`、`@keyframes -global-xxx`。
 - 照片用 `<img loading="lazy">`（首屏图 eager），空 URL 显示占位渐变 + "PHOTO"。
-- 新增模板：写组件 → 在 `rules.ts` 写视角和必填字段 → 在 `registry.ts` 登记 → 需要 JS 的话在 `static/js/<id>.js` 写开屏脚本 → `scripts/seed.ts` 的模板列表加上 id。
+- 新增模板：写组件 → 在 `rules.ts` 写视角和必填字段 → 在 `registry.ts` 登记 → 需要 JS 的话在 `src/lib/scripts/<id>.js` 写开屏脚本（顶部加 `// @ts-nocheck`，模板里用 `?url&no-inline` 引入）→ `scripts/seed.ts` 的模板列表加上 id。
 - 新增数据字段：在 `types.ts` 里加成可选字段，并在 `normalize()` 给默认值，不需要数据库迁移。
 
 ## 请帖页 `/[slug]`
-- `csr = false`：输出纯 HTML + CSS，不带 Svelte 运行时。交互只能靠 `static/js/` 里的原生 JS。
+- `csr = false`：输出纯 HTML + CSS，不带 Svelte 运行时。交互只能靠 `src/lib/scripts/` 里的原生 JS（用 Vite `?url&no-inline` 引入，生产构建输出到 `/_app/immutable/assets/<name>.<hash>.js`，带 1 年 immutable 缓存头）。
 - 只返回 `status = 'published'` 的请帖；成功时响应头 `Cache-Control: public, max-age=0, s-maxage=604800`（CDN 缓存 7 天）。
   404 不设缓存头。内容修改/发布后要调腾讯云 CDN 刷新接口刷新该 URL。
-- `static/js/invite.js` 通过 data 属性工作，不认识具体模板：
+- `src/lib/scripts/invite.js` 通过 data 属性工作，不认识具体模板：
   - `[data-cover]` 有开屏时锁滚动；开屏脚本点击时调 `Invite.tap()`（播音乐，必须在点击回调里同步调用），动画结束调 `Invite.show()`
   - `#mb[data-src]` 音乐按钮；`.rv` 滚动出现
   - `[data-countdown=ISO]` 内的 `[data-cd=d|h|m|s]`、`[data-cd-text]`、`[data-cd-cells]`
@@ -64,7 +64,7 @@ src/lib/media.ts        COS 对象键 → 网址（mediaUrl / withMedia），依
   - `form[data-rsvp]`：`data-ok`（成功提示元素 id）、`data-ok-yes` / `data-ok-no`（`{name}` 占位）、`data-stamp-delay`
   - `[data-carousel]` 相册轮播：`[data-track]`（scroll-snap 容器）、`[data-prev]` / `[data-next]`、`[data-dot]`、`[data-index]`、`[data-toggle]`、`data-autoplay=毫秒`
   - `[data-amap=Key]` 高德内嵌地图：`data-amap-sec`、`data-keyword`、`data-city`，Key 来自 `PUBLIC_AMAP_KEY`（见 docs/ENV.md）
-- 改了 static/js 后注意 CDN 缓存（以后给文件名加版本号或 `?v=`）。
+- 改了 `src/lib/scripts/` 后重新构建会自动换文件名 hash，部署后刷新对应请帖页 HTML 的 CDN 缓存即可。
 
 ## 数据库
 - 表：`users`、`invitations`（id, userId, slug, templateId, data JSON, status draft/published, paidAt, createdAt, updatedAt）、`rsvps`（invitationId, name, attending, guests, message, createdAt）
@@ -119,7 +119,7 @@ src/lib/media.ts        COS 对象键 → 网址（mediaUrl / withMedia），依
 小写字母/数字/`-`，2–40 位。保留词见 `src/lib/server/slug.ts`（editor、api、admin、login 等），新增顶级路由时要同步加进去。
 
 ## CDN 规则
-`/editor*`、`/api*`、`/admin*`、`/login*` 不缓存；其余（请帖页、`/js`、`/_app`）缓存。
+`/editor*`、`/api*`、`/admin*`、`/login*` 不缓存；其余（请帖页、`/_app`）缓存。
 
 ## 部署备忘
 - adapter-node 在 Caddy 后面：设置 `ORIGIN=https://你的域名`（否则表单 POST 会被 CSRF 检查拒绝），`DATABASE_URL` 指向数据目录；再设 `ADDRESS_HEADER=X-Forwarded-For`、`XFF_DEPTH=1`，否则回执限流拿到的 IP 全是 127.0.0.1。
@@ -143,11 +143,11 @@ npm run db:studio    # 可视化查看数据库
 ## 改完代码后怎么自检
 1. `npm run check` 0 错误 0 警告（出现 css_unused_selector 警告，通常是动态 class 没写 `:global(...)`）。
 2. `npm run dev` 后打开三个 demo 请帖：开屏能点开、倒计时在走、滚动出现动画正常、回执能提交。
-3. 请帖页的 HTML 里除了 `/js/*.js` 不应出现其它 `<script>`（即没有 Svelte 运行时），响应头带 `s-maxage=604800`。
+3. 请帖页的 HTML 里除了 `/_app/immutable/assets/*.js`（交互脚本）不应出现其它 `<script>`（即没有 Svelte 运行时），响应头带 `s-maxage=604800`。
 4. 改了模板样式时，用手机宽度（390px）对比修改前后的截图。
 
 ## 容易踩的坑
-- 不要在请帖页里写 `onclick` 之类的 Svelte 事件或 `$effect`：`csr = false`，它们在浏览器里根本不会执行。交互写进 `static/js/`。
+- 不要在请帖页里写 `onclick` 之类的 Svelte 事件或 `$effect`：`csr = false`，它们在浏览器里根本不会执行。交互写进 `src/lib/scripts/`。
 - 不要升级到 SvelteKit 3 / Vite 8，项目约定是 SvelteKit 2。
 - `scripts/migrate.js` 必须保持纯 JS（服务器不装 tsx）。`scripts/seed.ts` 不能 import `.svelte` 文件。
 - 模板里不要写死新人姓名、日期、地点等任何文案，一律从 `data` 读取；默认文案写成「`data.xxx` 为空时的回退值」。

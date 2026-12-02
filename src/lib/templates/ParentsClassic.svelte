@@ -1,7 +1,7 @@
 <!--
   中式红 · 父母版（parents-classic）
   迁移自 min-shining-star 的 Astro + React 版本：以父母名义发出的喜帖，支持男方/女方父母两种视角（data.audience）。
-  开屏动画在 /static/js/parents-classic.js，相册轮播/倒计时/音乐/滚动出现在 /static/js/invite.js。
+  开屏动画在 src/lib/scripts/parents-classic.js，相册轮播/倒计时/音乐/滚动出现在 src/lib/scripts/invite.js。
   JS 运行时才加的 class（go / is-opening / in / on / has / shown / lock / js / paused）在 CSS 里写成 :global(...)。
 -->
 <script lang="ts">
@@ -10,6 +10,8 @@
 	import { fontCssUrls, withMedia } from '$lib/media';
 	import { amapUrl, dateTexts, TONES } from './format';
 	import { ICONS } from './icons';
+	import inviteJs from '$lib/scripts/invite.js?url&no-inline';
+	import coverJs from '$lib/scripts/parents-classic.js?url&no-inline';
 
 	let { data: raw, invitationId = '', preview = false }: TemplateProps = $props();
 
@@ -54,8 +56,8 @@
 		<link rel="stylesheet" {href} />
 	{/each}
 	{#if !preview}
-		<script src="/js/invite.js" defer></script>
-		<script src="/js/parents-classic.js" defer></script>
+		<script src={inviteJs} defer></script>
+		<script src={coverJs} defer></script>
 	{/if}
 </svelte:head>
 

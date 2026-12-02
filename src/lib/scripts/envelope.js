@@ -1,4 +1,5 @@
-/* 信封模板：开屏「敲碎蜡封 → 掀开信盖 → 抽出信纸」。依赖 /js/invite.js */
+// @ts-nocheck
+/* 信封模板：开屏「敲碎蜡封 → 掀开信盖 → 抽出信纸」。依赖 invite.js */
 (function () {
 	var I = window.Invite, cv = document.getElementById('cv'), env = document.getElementById('env');
 	if (!cv) return;

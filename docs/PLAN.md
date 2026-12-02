@@ -44,7 +44,7 @@
 | 字体 | 5 套字体已按 `unicode-range` 切片托管在 COS `fonts/`，模板通过 `fontCssUrls()` 按需加载 | COS / CDN 需配 `Access-Control-Allow-Origin` 允许跨域加载 `.woff2` | 2 |
 | 域名与备案 | 旧项目有 `minvitation.site` 和备案号 | 确认新站用哪个域名、备案是否仍有效；页脚加备案号 | 2 |
 | 部署 | AGENTS.md 里有部署备忘 | 服务器、Caddy、pm2 单实例、构建上传脚本、环境变量 | 2 |
-| CDN 与缓存 | 请帖页响应头已设 7 天 | CDN 回源配置；`/js/*.js` 加版本号；改内容后刷新 CDN 的脚本 | 2 |
+| CDN 与缓存 | 请帖页响应头已设 7 天；交互脚本已走 Vite 内容 hash（`/_app/immutable/assets/*.js`） | CDN 回源配置；改内容后刷新 CDN 的脚本 | 2 |
 | 数据备份 | 无 | 每天把 `app.db` 备份到 COS，保留 30 天 | 2 |
 | 微信分享卡片 | 无 | 标题、描述、分享图的 meta；要卡片带图需公众号 JS-SDK | 2 |
 | 真机测试 | 只测过桌面浏览器 390px 宽 | iPhone 和安卓微信里：开屏、音乐、相册滑动、地图、回执 | 2 |
@@ -77,7 +77,7 @@
 2. **上线最小版**
    1. 确认域名和备案；页脚加备案号。
    2. 服务器 + Caddy + pm2 单实例，`ORIGIN`、`ADDRESS_HEADER`、`XFF_DEPTH` 配好；本地构建后上传 `build/`。
-   3. CDN 回源与缓存规则；`/js/*.js` 加 `?v=` 版本号；写一个刷新 CDN 的脚本。
+   3. CDN 回源与缓存规则；写一个刷新 CDN 的脚本（交互脚本已自动带内容 hash）。
    4. 每天备份 `app.db` 到 COS。
    5. 字体全部自托管；分享用的标题、描述、分享图 meta。
    6. iPhone 和安卓微信里逐项测：开屏、音乐、相册、地图、回执。

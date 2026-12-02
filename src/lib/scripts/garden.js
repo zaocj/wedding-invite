@@ -1,4 +1,5 @@
-/* 花园模板：开屏「推开花园之门」+ 花瓣飘落。依赖 /js/invite.js */
+// @ts-nocheck
+/* 花园模板：开屏「推开花园之门」+ 花瓣飘落。依赖 invite.js */
 (function () {
 	var I = window.Invite, cv = document.getElementById('cv');
 	if (!cv) return;

@@ -1,4 +1,5 @@
-/* 拍立得模板：开屏「翻开手帐」 + 照片墙点击放大。依赖 /js/invite.js */
+// @ts-nocheck
+/* 拍立得模板：开屏「翻开手帐」 + 照片墙点击放大。依赖 invite.js */
 (function () {
 	var I = window.Invite, cv = document.getElementById('cv'), bk = document.getElementById('bk');
 	if (cv && bk) {

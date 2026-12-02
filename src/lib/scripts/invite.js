@@ -1,9 +1,10 @@
+// @ts-nocheck
 /*
  * 请帖页公共脚本（所有模板共用，原生 JS，无依赖）
  * 页面本身是 SSR 出来的纯 HTML（csr = false），这里只负责需要 JS 的交互：
  *   开屏后的滚动出现、背景音乐、倒计时、复制地址、出席回执、相册轮播。
  * 通过 data-* 属性和模板约定，不认识具体模板。
- * 各模板自己的开屏动画在 /js/<模板>.js 里，打开时调用 Invite.tap() 和 Invite.show()。
+ * 各模板自己的开屏动画在 src/lib/scripts/<模板>.js 里，打开时调用 Invite.tap() 和 Invite.show()。
  */
 (function () {
 	'use strict';

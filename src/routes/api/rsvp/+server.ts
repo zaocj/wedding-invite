@@ -6,7 +6,7 @@ import type { RequestHandler } from './$types';
 
 /**
  * 出席回执。请帖页的表单直接 POST 到这里（multipart/form-data 或 urlencoded）：
- *   - 页面里的 /js/invite.js 用 fetch 提交，带 accept: application/json → 返回 JSON
+ *   - 页面里的 src/lib/scripts/invite.js 用 fetch 提交，带 accept: application/json → 返回 JSON
  *   - 没有 JS 时浏览器原生提交 → 303 跳回请帖页
  * 字段：invitationId, name, guests(0 = 不来), attending(yes/no，可选), message
  *

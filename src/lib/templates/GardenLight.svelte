@@ -1,6 +1,6 @@
 <!--
   花园微光 · 清新花园风请帖
-  原稿：garden-light.html。开屏动画在 /static/js/garden.js，公共交互在 /static/js/invite.js。
+  原稿：garden-light.html。开屏动画在 src/lib/scripts/garden.js，公共交互在 src/lib/scripts/invite.js。
   原稿是写死的文案，这里全部换成 props.data；原稿没有音乐按钮和导航按钮，为了和其它模板一致补上了。
   JS 运行时才加的 class（open / go / shown / lock / on / has）和 JS 动态创建的花瓣 .pt 写成 :global(...)。
 -->
@@ -9,6 +9,8 @@
 	import { normalize } from './types';
 	import { fontCssUrls, withMedia } from '$lib/media';
 	import { amapUrl, clock12, dateTexts } from './format';
+	import inviteJs from '$lib/scripts/invite.js?url&no-inline';
+	import coverJs from '$lib/scripts/garden.js?url&no-inline';
 
 	let { data: raw, invitationId = '', preview = false }: TemplateProps = $props();
 
@@ -50,8 +52,8 @@
 		<link rel="stylesheet" {href} />
 	{/each}
 	{#if !preview}
-		<script src="/js/invite.js" defer></script>
-		<script src="/js/garden.js" defer></script>
+		<script src={inviteJs} defer></script>
+		<script src={coverJs} defer></script>
 	{/if}
 </svelte:head>
 

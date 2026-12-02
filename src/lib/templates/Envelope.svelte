@@ -1,6 +1,6 @@
 <!--
   信封 · 蜡封请帖
-  原稿：envelope.html。开屏动画在 /static/js/envelope.js，公共交互在 /static/js/invite.js。
+  原稿：envelope.html。开屏动画在 src/lib/scripts/envelope.js，公共交互在 src/lib/scripts/invite.js。
   JS 运行时才加的 class（crack / open / rise / fade / in / stp / on / has / shown / lock）在 CSS 里写成 :global(...)。
 -->
 <script lang="ts" module>
@@ -19,6 +19,8 @@
 	import { normalize } from './types';
 	import { fontCssUrls, withMedia } from '$lib/media';
 	import { amapUrl, dateTexts, TONES } from './format';
+	import inviteJs from '$lib/scripts/invite.js?url&no-inline';
+	import coverJs from '$lib/scripts/envelope.js?url&no-inline';
 
 	let { data: raw, invitationId = '', preview = false }: TemplateProps = $props();
 
@@ -45,8 +47,8 @@
 		<link rel="stylesheet" {href} />
 	{/each}
 	{#if !preview}
-		<script src="/js/invite.js" defer></script>
-		<script src="/js/envelope.js" defer></script>
+		<script src={inviteJs} defer></script>
+		<script src={coverJs} defer></script>
 	{/if}
 </svelte:head>
 

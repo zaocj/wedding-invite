@@ -1,7 +1,7 @@
 <!--
   拍立得 · 手帐风请帖
   原稿：polaroid.html。样式基本原样保留；所有文字/照片/日期都来自 props.data。
-  需要 JS 的部分在 /static/js/invite.js（公共）和 /static/js/polaroid.js（开屏、照片墙点击）。
+  需要 JS 的部分在 src/lib/scripts/invite.js（公共）和 src/lib/scripts/polaroid.js（开屏、照片墙点击）。
   注意：JS 运行时才加上的 class（in / go / up / on / has / shown / lock）在 CSS 里必须写成 :global(...)，
   否则会被 Svelte 当成“没用到的选择器”删掉。
 -->
@@ -10,6 +10,8 @@
 	import { normalize } from './types';
 	import { fontCssUrls, withMedia } from '$lib/media';
 	import { amapUrl, dateTexts, TONES } from './format';
+	import inviteJs from '$lib/scripts/invite.js?url&no-inline';
+	import coverJs from '$lib/scripts/polaroid.js?url&no-inline';
 
 	let { data: raw, invitationId = '', preview = false }: TemplateProps = $props();
 
@@ -37,8 +39,8 @@
 		<link rel="stylesheet" {href} />
 	{/each}
 	{#if !preview}
-		<script src="/js/invite.js" defer></script>
-		<script src="/js/polaroid.js" defer></script>
+		<script src={inviteJs} defer></script>
+		<script src={coverJs} defer></script>
 	{/if}
 </svelte:head>
 

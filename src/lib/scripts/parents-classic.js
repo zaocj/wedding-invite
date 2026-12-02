@@ -1,4 +1,5 @@
-/* 中式红 · 父母版：开屏「翻开封口 → 信纸上移 → 封套淡出」。依赖 /js/invite.js */
+// @ts-nocheck
+/* 中式红 · 父母版：开屏「翻开封口 → 信纸上移 → 封套淡出」。依赖 invite.js */
 (function () {
 	var I = window.Invite, cv = document.getElementById('cv'), env = document.getElementById('env');
 	if (!cv) return;

@@ -1,7 +1,7 @@
 <!--
   中式红 · 新人版（couple-classic）
   迁移自 min-shining-star 的 Astro + React 版本：火漆信封开屏、婚纱相册轮播、婚礼日历、倒计时、高德导航。
-  开屏动画在 /static/js/couple-classic.js，相册轮播/倒计时/音乐/滚动出现在 /static/js/invite.js。
+  开屏动画在 src/lib/scripts/couple-classic.js，相册轮播/倒计时/音乐/滚动出现在 src/lib/scripts/invite.js。
   JS 运行时才加的 class（opening / away / in / on / has / shown / lock / js）在 CSS 里写成 :global(...)。
 -->
 <script lang="ts" module>
@@ -26,6 +26,8 @@
 	import { amapUrl, dateTexts, monthGrid, TONES } from './format';
 	import { ICONS } from './icons';
 	import { env } from '$env/dynamic/public';
+	import inviteJs from '$lib/scripts/invite.js?url&no-inline';
+	import coverJs from '$lib/scripts/couple-classic.js?url&no-inline';
 
 	let { data: raw, invitationId = '', preview = false }: TemplateProps = $props();
 
@@ -65,8 +67,8 @@
 		<link rel="stylesheet" {href} />
 	{/each}
 	{#if !preview}
-		<script src="/js/invite.js" defer></script>
-		<script src="/js/couple-classic.js" defer></script>
+		<script src={inviteJs} defer></script>
+		<script src={coverJs} defer></script>
 	{/if}
 </svelte:head>
 

@@ -1,4 +1,5 @@
-/* 中式红 · 新人版：开屏「印章裂开 → 花枝展开 → 信封飞出」。依赖 /js/invite.js */
+// @ts-nocheck
+/* 中式红 · 新人版：开屏「印章裂开 → 花枝展开 → 信封飞出」。依赖 invite.js */
 (function () {
 	var I = window.Invite, cv = document.getElementById('cv');
 	if (!cv) return;
