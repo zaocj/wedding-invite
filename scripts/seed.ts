@@ -6,11 +6,14 @@
 //   http://localhost:5173/demo-couple-classic
 //   http://localhost:5173/demo-parents-classic          （男方父母）
 //   http://localhost:5173/demo-parents-classic-bride    （女方父母）
+import { existsSync } from 'node:fs';
 import { eq } from 'drizzle-orm';
 import { createDb } from '../src/lib/server/db/client';
 import { invitations, users } from '../src/lib/server/db/schema';
 import type { InvitationData } from '../src/lib/templates/types';
 import { validateInvitation } from '../src/lib/templates/rules';
+
+if (existsSync('.env')) process.loadEnvFile('.env');
 
 // 不直接 import registry.ts（它引用了 .svelte 文件，tsx 跑不了），新增模板时同步这里
 const templates = ['polaroid', 'envelope', 'garden-light', 'couple-classic', 'parents-classic'];

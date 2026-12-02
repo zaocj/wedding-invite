@@ -8,7 +8,7 @@ import * as schema from './schema';
  * 创建数据库连接。SvelteKit 应用和 scripts/ 下的脚本共用这一个函数，
  * 保证 pragma 设置一致。
  */
-export function createDb(url = process.env.DATABASE_URL ?? 'data/app.db') {
+export function createDb(url = process.env.DATABASE_URL || 'data/app.db') {
 	mkdirSync(dirname(url), { recursive: true });
 	const sqlite = new Database(url);
 	sqlite.pragma('journal_mode = WAL'); // 读写并发
