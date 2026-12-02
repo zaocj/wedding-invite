@@ -21,7 +21,7 @@
 
 <script lang="ts">
 	import type { TemplateProps } from './types';
-	import { normalize } from './types';
+	import { autoScrollAttr, normalize } from './types';
 	import { fontCssUrls, withMedia } from '$lib/media';
 	import { amapUrl, dateTexts, monthGrid, TONES } from './format';
 	import { ICONS } from './icons';
@@ -125,7 +125,7 @@
 	</div>
 {/snippet}
 
-<div class={['root', preview && 'preview shown']}>
+<div class={['root', preview && 'preview shown']} data-autoscroll={autoScrollAttr(data.autoScroll, preview)}>
 	{#if !preview}
 		<!-- 开屏：裁切的花枝 + 新人姓名，点击后印章裂开、花枝放大展开、整页飞出 -->
 		<div id="cv" data-cover>
@@ -200,7 +200,7 @@
 		{#if gallery.length}
 			<section class="gal-sec">
 				<div class="wrap">{@render heading('婚礼相册')}</div>
-				<div class="gal rv" data-carousel data-autoplay="3200" role="region" aria-label="婚礼相册，可左右滑动查看">
+				<div class="gal rv" data-carousel data-autoplay="1500" role="region" aria-label="婚礼相册，可左右滑动查看">
 					<div class="track" data-track>
 						{#each gallery as p, i (i)}
 							<div class="slide">{@render photo(p.url, i)}</div>
@@ -302,50 +302,52 @@
 		</section>
 
 		<!-- 出席回执 -->
-		<section class="rsvp blush" id="rsvp">
-			<div class="wrap narrow">
-				{@render heading('出席回执')}
-				<div class="rsvp-card rv">
-					<form
-						class="rsvp-form"
-						method="post"
-						action="/api/rsvp"
-						autocomplete="off"
-						data-rsvp
-						data-ok="ok"
-						data-ok-yes={t.monthDayZh ? `{name}，回执已收到！${t.monthDayZh}，期待与您相见` : '{name}，回执已收到！期待与您相见'}
-						data-ok-no="{'{name}'}，感谢告知，祝福我们已收到"
-					>
-						<p class="rsvp-sub">诚邀您填写回执，以便我们为您安排席位</p>
-						<input type="hidden" name="invitationId" value={invitationId} />
-						<div class="field">
-							<label for="cc-n">您的姓名</label>
-							<input id="cc-n" name="name" type="text" maxlength="40" placeholder="请填写您的姓名" required />
+		{#if data.rsvp}
+			<section class="rsvp blush" id="rsvp">
+				<div class="wrap narrow">
+					{@render heading('出席回执')}
+					<div class="rsvp-card rv">
+						<form
+							class="rsvp-form"
+							method="post"
+							action="/api/rsvp"
+							autocomplete="off"
+							data-rsvp
+							data-ok="ok"
+							data-ok-yes={t.monthDayZh ? `{name}，回执已收到！${t.monthDayZh}，期待与您相见` : '{name}，回执已收到！期待与您相见'}
+							data-ok-no="{'{name}'}，感谢告知，祝福我们已收到"
+						>
+							<p class="rsvp-sub">诚邀您填写回执，以便我们为您安排席位</p>
+							<input type="hidden" name="invitationId" value={invitationId} />
+							<div class="field">
+								<label for="cc-n">您的姓名</label>
+								<input id="cc-n" name="name" type="text" maxlength="40" placeholder="请填写您的姓名" required />
+							</div>
+							<div class="field">
+								<label for="cc-c">出席人数</label>
+								<select id="cc-c" name="guests">
+									<option value="1">1 人</option>
+									<option value="2">2 人</option>
+									<option value="3">3 人</option>
+									<option value="4">4 人</option>
+									<option value="5">5 人及以上</option>
+									<option value="0">这次去不了</option>
+								</select>
+							</div>
+							<div class="field">
+								<label for="cc-w">祝福留言</label>
+								<textarea id="cc-w" name="message" rows="3" maxlength="500" placeholder="选填，写下对我们的祝福或备注"></textarea>
+							</div>
+							<button class="pill rsvp-btn" type="submit">提交回执</button>
+						</form>
+						<div class="rsvp-ok" id="ok" role="status">
+							<img src="{ART}/double-happiness-bg.webp" alt="囍" />
+							<p data-ok-text></p>
 						</div>
-						<div class="field">
-							<label for="cc-c">出席人数</label>
-							<select id="cc-c" name="guests">
-								<option value="1">1 人</option>
-								<option value="2">2 人</option>
-								<option value="3">3 人</option>
-								<option value="4">4 人</option>
-								<option value="5">5 人及以上</option>
-								<option value="0">这次去不了</option>
-							</select>
-						</div>
-						<div class="field">
-							<label for="cc-w">祝福留言</label>
-							<textarea id="cc-w" name="message" rows="3" maxlength="500" placeholder="选填，写下对我们的祝福或备注"></textarea>
-						</div>
-						<button class="pill rsvp-btn" type="submit">提交回执</button>
-					</form>
-					<div class="rsvp-ok" id="ok" role="status">
-						<img src="{ART}/double-happiness-bg.webp" alt="囍" />
-						<p data-ok-text></p>
 					</div>
 				</div>
-			</div>
-		</section>
+			</section>
+		{/if}
 
 		<!-- 致谢 -->
 		<footer class="thx">

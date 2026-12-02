@@ -64,6 +64,7 @@ src/lib/site.ts         站点级公开配置（`PUBLIC_ICP_NUMBER` 备案号）
   - `[data-copy=文本]` 复制；`[data-pick=字段名]` 单选按钮组
   - `form[data-rsvp]`：`data-ok`（成功提示元素 id）、`data-ok-yes` / `data-ok-no`（`{name}` 占位）、`data-stamp-delay`
   - `[data-carousel]` 相册轮播：`[data-track]`（scroll-snap 容器）、`[data-prev]` / `[data-next]`、`[data-dot]`、`[data-index]`、`[data-toggle]`、`data-autoplay=毫秒`
+  - `[data-autoscroll=px/s]` 页面自动滚动（由 `data.autoScroll` 控制，默认开启 80px/s，`false` 时关闭；开屏后 1.5s 启动，轻触即停，滚到底部自动停止）
   - `[data-amap=Key]` 高德内嵌地图：`data-amap-sec`、`data-keyword`、`data-city`，Key 来自 `PUBLIC_AMAP_KEY`（见 docs/ENV.md）
 - 改了 `src/lib/scripts/` 后重新构建会自动换文件名 hash，部署后刷新对应请帖页 HTML 的 CDN 缓存即可。
 

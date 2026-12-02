@@ -63,11 +63,12 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
 	}
 
 	const inv = db
-		.select({ id: invitations.id, slug: invitations.slug, status: invitations.status })
+		.select({ id: invitations.id, slug: invitations.slug, status: invitations.status, data: invitations.data })
 		.from(invitations)
 		.where(eq(invitations.id, invitationId))
 		.get();
 	if (!inv || inv.status !== 'published') error(404, '请帖不存在');
+	if (inv.data?.rsvp === false) error(403, '这份请帖未开启出席回执');
 
 	// 上限只拦新名字；已经填过的人改回执不受影响
 	const sameName = db

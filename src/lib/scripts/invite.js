@@ -2,7 +2,7 @@
 /*
  * 请帖页公共脚本（所有模板共用，原生 JS，无依赖）
  * 页面本身是 SSR 出来的纯 HTML（csr = false），这里只负责需要 JS 的交互：
- *   开屏后的滚动出现、背景音乐、倒计时、复制地址、出席回执、相册轮播。
+ *   开屏后的滚动出现、页面自动滚动、背景音乐、倒计时、复制地址、出席回执、相册轮播。
  * 通过 data-* 属性和模板约定，不认识具体模板。
  * 各模板自己的开屏动画在 src/lib/scripts/<模板>.js 里，打开时调用 Invite.tap() 和 Invite.show()。
  */
@@ -70,6 +70,92 @@
 
 	// 微信内置浏览器：WeixinJSBridge 就绪后可以自动播放（用户仍可点按钮暂停）
 	document.addEventListener('WeixinJSBridgeReady', function () { Invite.tap(); }, false);
+
+	/* ---------- 页面自动滚动 ----------
+	 * 根节点带 data-autoscroll[=速度px/s] 时启用（默认 80 px/s）：
+	 *   - 开屏打开（Invite.show）后停留 1.5 秒再匀速向下滚动
+	 *   - 轻触即停：用户触摸、滚轮、按下、按键或聚焦表单时立即停止（点音乐按钮 #mb 不打断）
+	 *   - 滚到底部自动停止；切到后台暂停计时；prefers-reduced-motion: reduce 时不启动
+	 */
+	(function () {
+		var el = $('[data-autoscroll]');
+		if (!el || fast) return;
+		var raw = el.getAttribute('data-autoscroll');
+		var speed = raw === '' || raw === 'true' ? 80 : parseFloat(raw);
+		if (!(speed > 0)) return;
+
+		var stopped = false;
+		var startTimer = 0;
+		var rafId = 0;
+		var lastTs = 0;
+		var pos = 0;
+
+		function isMusicBtn(target) {
+			return !!(mb && target && (target === mb || (mb.contains && mb.contains(target))));
+		}
+		function stop() {
+			if (stopped) return;
+			stopped = true;
+			clearTimeout(startTimer);
+			cancelAnimationFrame(rafId);
+			window.removeEventListener('touchstart', onInteract);
+			window.removeEventListener('wheel', onInteract);
+			window.removeEventListener('pointerdown', onInteract);
+			window.removeEventListener('keydown', onInteract);
+			document.removeEventListener('focusin', onInteract);
+			document.removeEventListener('visibilitychange', onVis);
+		}
+		function onInteract(e) {
+			if (isMusicBtn(e.target)) return;
+			stop();
+		}
+		function onVis() {
+			lastTs = 0;
+		}
+		function step(ts) {
+			if (stopped) return;
+			if (document.hidden) {
+				lastTs = 0;
+				rafId = requestAnimationFrame(step);
+				return;
+			}
+			if (!lastTs) {
+				lastTs = ts;
+				pos = window.scrollY || window.pageYOffset || 0;
+			} else {
+				var dt = Math.min((ts - lastTs) / 1000, 0.1);
+				lastTs = ts;
+				pos += speed * dt;
+				var maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+				if (pos >= maxY - 0.5) {
+					window.scrollTo(0, maxY);
+					stop();
+					return;
+				}
+				window.scrollTo(0, pos);
+			}
+			rafId = requestAnimationFrame(step);
+		}
+		function begin() {
+			if (stopped) return;
+			window.addEventListener('touchstart', onInteract, { passive: true });
+			window.addEventListener('wheel', onInteract, { passive: true });
+			window.addEventListener('pointerdown', onInteract, { passive: true });
+			window.addEventListener('keydown', onInteract);
+			document.addEventListener('focusin', onInteract);
+			document.addEventListener('visibilitychange', onVis);
+			startTimer = setTimeout(function () {
+				if (stopped) return;
+				pos = window.scrollY || window.pageYOffset || 0;
+				var maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+				if (pos >= maxY - 0.5) { stop(); return; }
+				rafId = requestAnimationFrame(step);
+			}, 1500);
+		}
+
+		if (shown) begin();
+		else onShow.push(begin);
+	})();
 
 	/* ---------- 倒计时 ---------- */
 	$$('[data-countdown]').forEach(function (box) {

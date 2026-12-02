@@ -72,6 +72,10 @@ export interface InvitationData {
 	thanksText?: string;
 	/** 微信分享图的 COS 对象键（分享卡片在上线阶段接入） */
 	shareImage?: string;
+	/** 是否开启页面自动滚动，默认 true（80 px/秒）；写 false 取消滚动，写正数可自定义速度（px/秒） */
+	autoScroll?: boolean | number;
+	/** 是否显示出席回执表单，默认 true；写 false 隐藏并关闭回执提交 */
+	rsvp?: boolean;
 }
 
 /** 模板组件统一的 props */
@@ -111,6 +115,15 @@ export function normalize(d: Partial<InvitationData>): InvitationData {
 		announcement: d.announcement?.filter((l) => l.trim()) ?? [],
 		thanksTitle: d.thanksTitle ?? '',
 		thanksText: d.thanksText ?? '',
-		shareImage: d.shareImage ?? ''
+		shareImage: d.shareImage ?? '',
+		autoScroll: d.autoScroll ?? true,
+		rsvp: d.rsvp ?? true
 	};
+}
+
+/** 供模板挂到根节点 data-autoscroll 上：默认开启（80 px/s），autoScroll 为 false 或编辑器预览时返回 undefined */
+export function autoScrollAttr(v: InvitationData['autoScroll'], preview: boolean): string | undefined {
+	if (preview || v === false) return undefined;
+	if (v === undefined || v === true) return '80';
+	return typeof v === 'number' && Number.isFinite(v) && v > 0 ? String(v) : undefined;
 }

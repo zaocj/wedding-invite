@@ -1,5 +1,5 @@
 // @ts-nocheck
-/* 拍立得模板：开屏「翻开手帐」 + 照片墙点击放大。依赖 invite.js */
+/* 拍立得模板：开屏「翻开手帐」。依赖 invite.js */
 (function () {
 	var I = window.Invite, cv = document.getElementById('cv'), bk = document.getElementById('bk');
 	if (cv && bk) {
@@ -18,7 +18,4 @@
 			if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
 		});
 	}
-	document.querySelectorAll('.wall .pol').forEach(function (p) {
-		p.addEventListener('click', function () { p.classList.toggle('up'); });
-	});
 })();
