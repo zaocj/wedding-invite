@@ -38,6 +38,7 @@ src/lib/scripts/        请帖页用的原生 JS（invite.js 公共 + 每个模�
 drizzle/                迁移 SQL（drizzle-kit 生成，要提交到 git）
 scripts/                migrate.js（纯 JS，服务器可直接跑）、seed.ts（本地测试数据）、import-invitation.ts（导入真实请帖 JSON）、fetch-google-fonts.ts（拉取字体切片）；均会自动读取 `.env`
 src/lib/media.ts        COS 对象键 → 网址（mediaUrl / withMedia / fontCssUrls），依赖 $env，脚本里不能 import
+src/lib/site.ts         站点级公开配置（`PUBLIC_ICP_NUMBER` 备案号），依赖 $env，脚本里不能 import
 ```
 
 ## 模板约定

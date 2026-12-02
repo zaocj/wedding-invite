@@ -19,6 +19,7 @@
 	import { normalize } from './types';
 	import { fontCssUrls, withMedia } from '$lib/media';
 	import { amapUrl, dateTexts, TONES } from './format';
+	import { ICP_URL, icpNumber } from '$lib/site';
 	import inviteJs from '$lib/scripts/invite.js?url&no-inline';
 	import coverJs from '$lib/scripts/envelope.js?url&no-inline';
 
@@ -38,6 +39,7 @@
 	const GAL_TONES = [TONES[0], TONES[1], TONES[2], TONES[5]];
 	const ROT = [-2.5, 2, 1.5, -2];
 	const fontLinks = fontCssUrls(['cormorant-garamond', 'long-cang', 'ma-shan-zheng', 'noto-serif-sc']);
+	const icp = icpNumber();
 </script>
 
 <svelte:head>
@@ -218,6 +220,9 @@
 			<div class="dz" style="color:var(--mu);font-size:14px;letter-spacing:.2em">{t.dateZh}</div>
 			<span class="seal sel">{@render seal(sealText)}</span>
 		</section>
+		{#if !preview && icp}
+			<p class="icp"><a href={ICP_URL} target="_blank" rel="noopener noreferrer">{icp}</a></p>
+		{/if}
 	</main>
 </div>
 
@@ -402,6 +407,9 @@
 	.end h3 { font: 400 38px var(--ms); }
 	.end .nn { font: 400 26px var(--hd); color: var(--mu); }
 	.end .sel { width: 74px; height: 74px; margin: 22px auto 0; }
+	.icp { padding: 8px 0 24px; text-align: center; font-size: 11px; letter-spacing: 0.1em; color: var(--mu); opacity: 0.75; }
+	.icp a { color: inherit; text-decoration: none; }
+	.icp a:hover { text-decoration: underline; }
 
 	.mb {
 		position: fixed; top: calc(16px + env(safe-area-inset-top, 0px)); right: max(14px, calc(50% - 226px)); z-index: 50;

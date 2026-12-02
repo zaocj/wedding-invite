@@ -10,6 +10,7 @@
 | `PUBLIC_MEDIA_BASE_URL` | 浏览器 + 脚本 | 图片/音乐/字体切片的访问域名，如 `https://image.minvitation.site`（只填域名）。数据库存 COS 对象键，渲染时由 `$lib/media`（`mediaUrl` / `fontCssUrls`）拼成网址；`npm run db:import` 也用它检查文件是否存在 |
 | `PUBLIC_AMAP_KEY` | 浏览器 | 高德 Web 端（JS API）Key。新人版模板用它显示内嵌地图；不填就只显示场地卡片和导航按钮 |
 | `PUBLIC_AMAP_SECURITY_CODE` | 浏览器 | 与上面 Key 配对的安全密钥（JS API 2.0 要求） |
+| `PUBLIC_ICP_NUMBER` | 浏览器 | 站点 ICP 备案号（如 `晋ICP备2026016139号-1`）。配置后在首页和各模板页脚显示并链接到工信部备案查询页；留空不显示 |
 
 `PUBLIC_` 开头的变量会出现在网页里，任何人都能看到，这是高德 JS API 的正常用法。防止被别人盗用要靠高德控制台里的**域名白名单**：上线前把正式域名（以及本地调试用的 `localhost`）加进去。
 

@@ -10,6 +10,7 @@
 	import { fontCssUrls, withMedia } from '$lib/media';
 	import { amapUrl, dateTexts, TONES } from './format';
 	import { ICONS } from './icons';
+	import { ICP_URL, icpNumber } from '$lib/site';
 	import inviteJs from '$lib/scripts/invite.js?url&no-inline';
 	import coverJs from '$lib/scripts/parents-classic.js?url&no-inline';
 
@@ -47,6 +48,7 @@
 	);
 	const pad = (n: number) => String(n).padStart(2, '0');
 	const fontLinks = fontCssUrls(['ma-shan-zheng', 'noto-serif-sc']);
+	const icp = icpNumber();
 </script>
 
 <svelte:head>
@@ -232,6 +234,9 @@
 			<p class="footer-names">{children[0].name} · {children[1].name}</p>
 			<p class="footer-date">{t.dateYMD}</p>
 			<p class="legal">© {t.Y || ''} {data.groom} &amp; {data.bride} · 婚礼请柬</p>
+			{#if !preview && icp}
+				<p class="icp"><a href={ICP_URL} target="_blank" rel="noopener noreferrer">{icp}</a></p>
+			{/if}
 		</footer>
 	</article>
 </div>
@@ -427,6 +432,8 @@
 	.footer-names { margin-top: 27px; font-family: var(--cali); font-size: 28px; }
 	.footer-date { margin-top: 8px; color: var(--muted); font-size: 13px; }
 	.legal { margin-top: 36px; color: var(--muted); font-size: 11px; line-height: 1.8; }
+	.icp { margin-top: 6px; color: var(--muted); font-size: 11px; line-height: 1.8; opacity: 0.85; }
+	.icp a:hover { text-decoration: underline; }
 
 	/* ---------- 音乐按钮 ---------- */
 	.mb {

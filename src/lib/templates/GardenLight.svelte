@@ -9,6 +9,7 @@
 	import { normalize } from './types';
 	import { fontCssUrls, withMedia } from '$lib/media';
 	import { amapUrl, clock12, dateTexts } from './format';
+	import { ICP_URL, icpNumber } from '$lib/site';
 	import inviteJs from '$lib/scripts/invite.js?url&no-inline';
 	import coverJs from '$lib/scripts/garden.js?url&no-inline';
 
@@ -43,6 +44,7 @@
 		['#FDF0D2', '#E3A8A5', '4/5']
 	];
 	const fontLinks = fontCssUrls(['cormorant-garamond', 'noto-serif-sc']);
+	const icp = icpNumber();
 </script>
 
 <svelte:head>
@@ -206,7 +208,12 @@
 			<p id="ok" role="status"></p>
 		</section>
 
-		<footer><b>{data.groom} &amp; {data.bride}</b>{t.dateDot} {data.city}</footer>
+		<footer>
+			<b>{data.groom} &amp; {data.bride}</b>{t.dateDot} {data.city}
+			{#if !preview && icp}
+				<p class="icp"><a href={ICP_URL} target="_blank" rel="noopener noreferrer">{icp}</a></p>
+			{/if}
+		</footer>
 	</main>
 </div>
 
@@ -383,6 +390,9 @@
 		color: var(--mu); font-size: 13px; letter-spacing: 0.3em;
 	}
 	footer b { display: block; margin-bottom: 4px; font: 700 20px var(--serif); color: var(--gd2); }
+	footer .icp { margin-top: 16px; font-size: 11px; letter-spacing: 0.1em; opacity: 0.75; }
+	footer .icp a { color: inherit; text-decoration: none; }
+	footer .icp a:hover { text-decoration: underline; }
 
 	.mb {
 		position: fixed; top: calc(16px + env(safe-area-inset-top, 0px)); right: max(14px, calc(50% - 226px)); z-index: 50;

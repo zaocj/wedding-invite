@@ -10,6 +10,7 @@
 	import { normalize } from './types';
 	import { fontCssUrls, withMedia } from '$lib/media';
 	import { amapUrl, dateTexts, TONES } from './format';
+	import { ICP_URL, icpNumber } from '$lib/site';
 	import inviteJs from '$lib/scripts/invite.js?url&no-inline';
 	import coverJs from '$lib/scripts/polaroid.js?url&no-inline';
 
@@ -30,6 +31,7 @@
 	const ROT = [-4, 3, -2, 5, -3, 2];
 	const TILT = [-5, 4, -3, 5, -4, 3];
 	const fontLinks = fontCssUrls(['caveat', 'long-cang', 'ma-shan-zheng', 'noto-serif-sc']);
+	const icp = icpNumber();
 </script>
 
 <svelte:head>
@@ -204,6 +206,9 @@
 			</div>
 			<div class="big rv" style="--d:.2s">{data.groom} &amp; {data.bride}</div>
 			<p class="rv" style="--d:.3s">{t.dateZh}</p>
+			{#if !preview && icp}
+				<p class="icp"><a href={ICP_URL} target="_blank" rel="noopener noreferrer">{icp}</a></p>
+			{/if}
 		</section>
 	</main>
 </div>
@@ -410,6 +415,9 @@
 	.end .pi { aspect-ratio: 4/5; }
 	.end .big { margin-top: 30px; font: 700 32px var(--lat); color: var(--mu); }
 	.end p { font: 400 22px var(--hd); color: var(--mu); }
+	.end p.icp { margin-top: 28px; font: 400 11px/1.6 var(--sf); letter-spacing: 0.1em; opacity: 0.7; }
+	.end p.icp a { color: inherit; text-decoration: none; }
+	.end p.icp a:hover { text-decoration: underline; }
 
 	.mb {
 		position: fixed; top: calc(16px + env(safe-area-inset-top, 0px)); right: max(14px, calc(50% - 226px)); z-index: 50;

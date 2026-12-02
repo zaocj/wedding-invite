@@ -40,9 +40,9 @@
 | 模块 | 现在有什么 | 还缺什么 | 阶段 |
 | --- | --- | --- | --- |
 | 媒体存储 | 字段里存的是网址，测试数据全是占位图 | 改存对象键、`mediaUrl()`、`PUBLIC_MEDIA_BASE_URL`、缩图规格 | 1 |
-| 真实数据 | 6 份假数据（`npm run db:seed`） | 导入脚本：把旧项目的真实请帖和 `usersphotos/{slug}/` 里的照片、`auido/` 里的音乐写进数据库 | 1 |
+| 真实数据 | 已导入 3 份真实请帖（新人版 / 男方父母版 / 女方父母版）+ 6 份测试请帖 | — | 1 |
 | 字体 | 5 套字体已按 `unicode-range` 切片托管在 COS `fonts/`，模板通过 `fontCssUrls()` 按需加载 | COS / CDN 需配 `Access-Control-Allow-Origin` 允许跨域加载 `.woff2` | 2 |
-| 域名与备案 | 旧项目有 `minvitation.site` 和备案号 | 确认新站用哪个域名、备案是否仍有效；页脚加备案号 | 2 |
+| 域名与备案 | 旧项目有 `minvitation.site` 和备案号；页脚已接入 `PUBLIC_ICP_NUMBER`（`src/lib/site.ts`） | 确认新站用哪个域名、备案及 CDN HTTPS 证书状态 | 2 |
 | 部署 | AGENTS.md 里有部署备忘 | 服务器、Caddy、pm2 单实例、构建上传脚本、环境变量 | 2 |
 | CDN 与缓存 | 请帖页响应头已设 7 天；交互脚本已走 Vite 内容 hash（`/_app/immutable/assets/*.js`） | CDN 回源配置；改内容后刷新 CDN 的脚本 | 2 |
 | 数据备份 | 无 | 每天把 `app.db` 备份到 COS，保留 30 天 | 2 |

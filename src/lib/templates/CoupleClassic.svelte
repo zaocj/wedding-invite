@@ -26,6 +26,7 @@
 	import { amapUrl, dateTexts, monthGrid, TONES } from './format';
 	import { ICONS } from './icons';
 	import { env } from '$env/dynamic/public';
+	import { ICP_URL, icpNumber } from '$lib/site';
 	import inviteJs from '$lib/scripts/invite.js?url&no-inline';
 	import coverJs from '$lib/scripts/couple-classic.js?url&no-inline';
 
@@ -58,6 +59,7 @@
 	const amapKey = env.PUBLIC_AMAP_KEY ?? '';
 	const amapSec = env.PUBLIC_AMAP_SECURITY_CODE ?? '';
 	const fontLinks = fontCssUrls(['ma-shan-zheng', 'noto-serif-sc']);
+	const icp = icpNumber();
 </script>
 
 <svelte:head>
@@ -357,6 +359,9 @@
 					<p class="thx-date">{t.dateYMD}</p>
 				</div>
 				<p class="copy">© {t.Y || ''} {couple} · 婚礼请柬</p>
+				{#if !preview && icp}
+					<p class="icp"><a href={ICP_URL} target="_blank" rel="noopener noreferrer">{icp}</a></p>
+				{/if}
 			</div>
 		</footer>
 	</main>
@@ -659,6 +664,8 @@
 	.thx-names { font: 400 24px var(--cali); color: rgba(47, 42, 38, 0.8); }
 	.thx-date { font-size: 12px; letter-spacing: 0.4em; color: var(--sand); }
 	.copy { margin-top: 64px; padding-top: 24px; border-top: 1px solid rgba(243, 223, 195, 0.6); font-size: 11px; letter-spacing: 0.3em; color: rgba(160, 139, 116, 0.7); }
+	.icp { margin-top: 8px; font-size: 11px; letter-spacing: 0.12em; color: rgba(160, 139, 116, 0.65); }
+	.icp a:hover { text-decoration: underline; }
 
 	/* ---------- 音乐按钮 ---------- */
 	.mb {
