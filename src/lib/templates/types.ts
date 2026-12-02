@@ -65,6 +65,8 @@ export interface InvitationData {
 	brideAvatar?: string;
 	/** 首屏标语，如 '佳期已定 · 敬候佳音' */
 	tagline?: string;
+	/** 父母版开屏信封称呼副标题，如 '爱子囍儿媳新婚之喜'；不填按 audience 自动兜底 */
+	coverSubtitle?: string;
 	/** 宣告语，每行一句；不填用模板自带文案 */
 	announcement?: string[];
 	/** 结尾致谢标题和正文（正文可含换行） */
@@ -112,6 +114,7 @@ export function normalize(d: Partial<InvitationData>): InvitationData {
 		groomAvatar: d.groomAvatar ?? '',
 		brideAvatar: d.brideAvatar ?? '',
 		tagline: d.tagline ?? '',
+		coverSubtitle: d.coverSubtitle ?? '',
 		announcement: d.announcement?.filter((l) => l.trim()) ?? [],
 		thanksTitle: d.thanksTitle ?? '',
 		thanksText: d.thanksText ?? '',

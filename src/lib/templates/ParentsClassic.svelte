@@ -38,7 +38,8 @@
 	);
 	const names = $derived(children.map((c) => c.name).join(" & "));
 	const roles = $derived(
-		brideSide ? "爱女囍女婿新婚之喜" : "爱子囍儿媳新婚之喜",
+		data.coverSubtitle ||
+			(brideSide ? "爱女囍女婿新婚之喜" : "爱子囍儿媳新婚之喜"),
 	);
 	const hostLine = $derived(
 		data.hosts?.length
@@ -239,7 +240,9 @@
 					data-city={data.city || null}
 				>
 					<span class="map-name">{mapKeyword}</span>
-					{#if !amapKey}<span class="map-hint">请点击下方按钮查看路线</span>{/if}
+					{#if !amapKey}<span class="map-hint">
+							请点击下方按钮查看路线
+						</span>{/if}
 				</div>
 			</div>
 			<a
@@ -955,7 +958,8 @@
 		text-align: center;
 		letter-spacing: normal;
 		background:
-			radial-gradient(rgba(246, 212, 134, 0.08) 1px, transparent 1px) 0 0 / 20px 20px,
+			radial-gradient(rgba(246, 212, 134, 0.08) 1px, transparent 1px) 0 0 /
+				20px 20px,
 			rgba(165, 16, 32, 0.45);
 	}
 	.map-name {

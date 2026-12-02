@@ -77,7 +77,7 @@ export const templates: TemplateDef[] = [
 		name: '中式红 · 父母版',
 		description: '红纸折页信封，以男方或女方父母名义敬邀亲友，支持长辈署名',
 		component: ParentsClassic,
-		fields: [...CLASSIC, 'audience', 'hosts'],
+		fields: [...CLASSIC, 'audience', 'hosts', 'coverSubtitle'],
 		...rule('parents-classic'),
 		galleryMax: 12
 	}
