@@ -6,13 +6,15 @@
 import { env } from '$env/dynamic/public';
 import type { InvitationData } from './templates/types';
 
-export type MediaPreset = 'cover' | 'gallery' | 'avatar' | 'raw';
+export type MediaPreset = 'cover' | 'gallery' | 'avatar' | 'share' | 'raw';
 
 /** 数据万象处理参数：按宽度缩放并转 WebP。raw = 原文件（音乐、分享图） */
 const PRESETS: Record<MediaPreset, string> = {
 	cover: 'imageMogr2/thumbnail/1080x/format/webp',
 	gallery: 'imageMogr2/thumbnail/1080x/format/webp',
 	avatar: 'imageMogr2/thumbnail/400x/format/webp',
+	/** 分享图：短边缩到 600 再居中裁成 600×600，转 JPG（分享卡片普遍不认 WebP） */
+	share: 'imageMogr2/thumbnail/600x600r/crop/600x600/gravity/center/format/jpg/quality/85',
 	raw: ''
 };
 
@@ -41,6 +43,15 @@ function warnNoBase() {
 	if (warned) return;
 	warned = true;
 	console.warn('[media] 没有配置 PUBLIC_MEDIA_BASE_URL，COS 对象键无法拼成网址，图片和音乐会显示为空。见 docs/ENV.md');
+}
+
+/** 媒体域名（如 https://image.minvitation.site），给 <link rel="preconnect"> 用；没配时返回 '' */
+export function mediaOrigin(base = env.PUBLIC_MEDIA_BASE_URL ?? ''): string {
+	try {
+		return base ? new URL(base).origin : '';
+	} catch {
+		return '';
+	}
 }
 
 /** 把请帖数据里所有媒体字段换成网址。模板里 `withMedia(normalize(raw))` 之后直接用 */

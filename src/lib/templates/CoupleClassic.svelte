@@ -66,8 +66,7 @@
 </script>
 
 <svelte:head>
-	<title>{couple} · 婚礼请柬</title>
-	<meta name="description" content="{couple} 的婚礼请柬 · {t.dateZh}" />
+	<!-- 标题、描述和分享 meta 在 $lib/ShareHead.svelte（请帖页统一输出） -->
 	{#each fontLinks as href (href)}
 		<link rel="stylesheet" {href} />
 	{/each}

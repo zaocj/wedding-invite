@@ -39,7 +39,8 @@ src/lib/scripts/        请帖页用的原生 JS（invite.js 公共 + 每个模�
 drizzle/                迁移 SQL（drizzle-kit 生成，要提交到 git）
 scripts/                migrate.js（纯 JS，服务器可直接跑）、seed.ts（本地测试数据）、import-invitation.ts（导入真实请帖 JSON）、fetch-google-fonts.ts（拉取字体切片）；均会自动读取 `.env`
 src/lib/media.ts        COS 对象键 → 网址（mediaUrl / withMedia / fontCssUrls），依赖 $env，脚本里不能 import
-src/lib/site.ts         站点级公开配置（`PUBLIC_ICP_NUMBER` 备案号），依赖 $env，脚本里不能 import
+src/lib/site.ts         站点级公开配置（`PUBLIC_SITE_URL` 正式网址、`PUBLIC_ICP_NUMBER` 备案号），依赖 $env，脚本里不能 import
+src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitter / canonical / theme-color），所有模板共用，由 routes/[slug] 渲染
 ```
 
 ## 模板约定
@@ -72,6 +73,12 @@ src/lib/site.ts         站点级公开配置（`PUBLIC_ICP_NUMBER` 备案号）
   - `[data-autoscroll=px/s]` 页面自动滚动（由 `data.autoScroll` 控制，默认开启 80px/s，`false` 时关闭；开屏后 1.5s 启动，轻触即停，滚到底部自动停止）
   - `[data-amap=Key]` 高德内嵌地图：`data-amap-sec`、`data-keyword`、`data-city`，Key 来自 `PUBLIC_AMAP_KEY`（见 docs/ENV.md）
 - 改了 `src/lib/scripts/` 后重新构建会自动换文件名 hash，部署后刷新对应请帖页 HTML 的 CDN 缓存即可。
+
+## 分享 meta
+- 请帖页 `<head>` 里的标题、描述、分享图统一由 `src/lib/ShareHead.svelte` 输出，**模板里不要再写 `<title>` 和 description**。
+- 文案来自请帖数据：`shareTitle` / `shareDescription` 有值就用，没有就按 `audience` 自动生成（新人：「我们结婚啦！A与B诚邀您于…莅临…，HH:MM迎宾，HH:MM开席。」；父母版：「谨定于…为儿子A、儿媳B举行婚礼…」）。
+- 分享图用 `shareImage`，没有就用 `coverPhoto`，经 `mediaUrl(key, 'share')` 裁成 600×600 JPG。`theme-color` 取 `registry.ts` 里模板的 `themeColor`。
+- 没接微信 JS-SDK：微信里转发链接通常只显示标题，这些 meta 主要给 QQ、浏览器和其它 App 用。
 
 ## 相册交互（`data.album`）
 照片仍放在 `gallery` 数组里（顺序 = 显示顺序，`url` 只存 COS 对象键），交互样式和参数放在同级的 `album` 对象里，全部可选；

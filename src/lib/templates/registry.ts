@@ -23,6 +23,8 @@ export interface TemplateDef {
 	audiences: readonly Audience[];
 	/** 照片墙最多显示几张 */
 	galleryMax: number;
+	/** 浏览器地址栏颜色（<meta name="theme-color">），取模板主色 */
+	themeColor: string;
 }
 
 const COMMON: FieldKey[] = ['groom', 'bride', 'date', 'venue', 'address', 'music', 'letter', 'schedule', 'gallery'];
@@ -43,7 +45,8 @@ export const templates: TemplateDef[] = [
 		component: Polaroid,
 		fields: [...COMMON, 'phoneGroom', 'phoneBride', 'coverPhoto', 'endPhoto'],
 		...rule('polaroid'),
-		galleryMax: 6
+		galleryMax: 6,
+		themeColor: '#f7f0e4'
 	},
 	{
 		id: 'envelope',
@@ -52,7 +55,8 @@ export const templates: TemplateDef[] = [
 		component: Envelope,
 		fields: [...COMMON, 'phoneGroom', 'phoneBride', 'seal', 'coverPhoto', 'endPhoto'],
 		...rule('envelope'),
-		galleryMax: 4
+		galleryMax: 4,
+		themeColor: '#fffbf4'
 	},
 	{
 		id: 'garden-light',
@@ -61,7 +65,8 @@ export const templates: TemplateDef[] = [
 		component: GardenLight,
 		fields: [...COMMON, 'city', 'coverPhoto'],
 		...rule('garden-light'),
-		galleryMax: 6
+		galleryMax: 6,
+		themeColor: '#fcf7ee'
 	},
 	{
 		id: 'couple-classic',
@@ -70,7 +75,8 @@ export const templates: TemplateDef[] = [
 		component: CoupleClassic,
 		fields: [...CLASSIC, 'groomAvatar', 'brideAvatar', 'tagline'],
 		...rule('couple-classic'),
-		galleryMax: 12
+		galleryMax: 12,
+		themeColor: '#931434'
 	},
 	{
 		id: 'parents-classic',
@@ -79,7 +85,8 @@ export const templates: TemplateDef[] = [
 		component: ParentsClassic,
 		fields: [...CLASSIC, 'audience', 'hosts', 'coverSubtitle'],
 		...rule('parents-classic'),
-		galleryMax: 12
+		galleryMax: 12,
+		themeColor: '#a51020'
 	}
 ];
 

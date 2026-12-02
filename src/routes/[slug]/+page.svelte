@@ -1,12 +1,16 @@
 <script lang="ts">
 	import { getTemplate } from '$lib/templates/registry';
+	import ShareHead from '$lib/ShareHead.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	const inv = $derived(data.invitation);
-	const Template = $derived(getTemplate(inv.templateId)?.component);
+	const def = $derived(getTemplate(inv.templateId));
+	const Template = $derived(def?.component);
 </script>
+
+<ShareHead data={inv.data} slug={inv.slug ?? ""} themeColor={def?.themeColor} />
 
 {#if Template}
 	<Template data={inv.data} invitationId={inv.id} />

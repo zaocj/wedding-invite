@@ -175,6 +175,10 @@ export interface InvitationData {
 	thanksText?: string;
 	/** 微信分享图的 COS 对象键（分享卡片在上线阶段接入） */
 	shareImage?: string;
+	/** 分享标题，不填 = 「新郎 & 新娘 · 婚礼请柬」（父母版按视角排先后） */
+	shareTitle?: string;
+	/** 分享描述，不填按视角自动生成，如「我们结婚啦！A与B诚邀您于2027年1月1日莅临某酒店，09:30迎宾，12:00开席。」 */
+	shareDescription?: string;
 	/** 是否开启页面自动滚动，默认 true（80 px/秒）；写 false 取消滚动，写正数可自定义速度（px/秒） */
 	autoScroll?: boolean | number;
 	/** 是否显示出席回执表单，默认 true；写 false 隐藏并关闭回执提交 */
@@ -221,6 +225,8 @@ export function normalize(d: Partial<InvitationData>): InvitationData {
 		thanksTitle: d.thanksTitle ?? '',
 		thanksText: d.thanksText ?? '',
 		shareImage: d.shareImage ?? '',
+		shareTitle: d.shareTitle ?? '',
+		shareDescription: d.shareDescription ?? '',
 		autoScroll: d.autoScroll ?? true,
 		rsvp: d.rsvp ?? true
 	};

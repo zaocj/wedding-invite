@@ -15,6 +15,7 @@ export const load: PageServerLoad = async ({ params, setHeaders }) => {
 	const inv = db
 		.select({
 			id: invitations.id,
+			slug: invitations.slug,
 			templateId: invitations.templateId,
 			data: invitations.data,
 			updatedAt: invitations.updatedAt
