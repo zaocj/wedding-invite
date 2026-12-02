@@ -30,6 +30,8 @@ src/lib/templates/      每个模板 = 一个 Svelte 组件，代表整张请帖
   icons.ts              模板共用的线性图标
 src/lib/server/db/      schema.ts（三张表）、client.ts（建连接+pragma）、index.ts（应用内单例）
 src/lib/server/slug.ts  slug 格式和保留词
+src/lib/server/cos.ts   COS 客户端（cos-nodejs-sdk-v5）+ 预签名上传 presignPut()，只在服务端用
+src/routes/api/upload-url/  申请上传地址（登录做好前只在 dev 开放）
 src/routes/[slug]/      请帖页（SSR，csr=false）
 src/routes/api/rsvp/    出席回执
 static/js/              请帖页用的原生 JS（invite.js 公共 + 每个模板一个开屏脚本）
@@ -82,13 +84,33 @@ src/lib/media.ts        COS 对象键 → 网址（mediaUrl / withMedia），依
   inv/<请帖id>/music/<随机名>.mp3     新人自己上传的音乐，只给这份请帖用
   music/library/<文件名>.mp3          公共曲库，所有请帖共用，只读
   ```
-- **新人上传的歌不进 `music/library/`**：曲库只由管理员维护，浏览器的临时密钥对 `music/library/` 没有写权限。
+- **新人上传的歌不进 `music/library/`**：曲库只由管理员维护，`/api/upload-url` 只会签 `inv/<请帖id>/` 下的对象键，浏览器没法写 `music/library/`。
   原因：曲库是给所有新人选的公开列表，不能混进别人的私人歌曲；用户能写曲库就能覆盖、删除公共的歌；版权和内容不受控。
   觉得某首用户上传的歌好，由管理员复制一份到 `music/library/`。
 - **文件名用随机名**（如 `crypto.randomUUID()` 截短），不用原文件名：同名不覆盖、别人猜不到地址。
 - **相册顺序存在数据库**（`gallery` 数组的顺序），不靠文件名排序；照片同时存 `width` / `height`，页面提前占位。
 - 删请帖时整个 `inv/<请帖id>/` 前缀一起删。
-- 浏览器上传用 STS 临时密钥直传，权限只给 `inv/<请帖id>/*` 的写入；永久 SecretId/SecretKey 只放服务器 `.env`，不能进代码、文档或前端。
+- 浏览器上传用**预签名 URL + 原生 `fetch` PUT**，前端不装 COS SDK：编辑器先 POST `/api/upload-url`（`{ invitationId, kind: photo|music, contentType, size }`），
+  服务端校验类型/大小、生成随机对象键，用 `src/lib/server/cos.ts` 的 `presignPut()` 签一个 10 分钟有效、只能写这一个键的地址（Content-Type 和 Content-Length 都签进去）；
+  浏览器 `fetch(url, { method: 'PUT', headers, body: file })` 成功后，把返回的 `key` 写进请帖 data。存储桶要配 CORS 允许本站域名 PUT。
+  永久 SecretId/SecretKey 只放服务器 `.env`（`$env/dynamic/private`），COS SDK 只能在 `src/lib/server/` 里用，不能进代码、文档或前端。
+- **前端上传照片 / 音乐统一这样写**（不要在前端装 `cos-js-sdk-v5`，也不要把文件 POST 到本站服务器中转）：
+  ```ts
+  // 1. 向本站申请上传地址（kind: 'photo' | 'music'）
+  const r = await fetch('/api/upload-url', {
+  	method: 'POST',
+  	headers: { 'content-type': 'application/json' },
+  	body: JSON.stringify({ invitationId, kind: 'photo', contentType: file.type, size: file.size })
+  });
+  if (!r.ok) throw new Error((await r.json()).message); // 400 类型不对 / 413 太大 / 429 太频繁 / 403 未登录
+  const { key, url, headers } = await r.json();
+  // 2. 浏览器直接 PUT 到 COS；headers 原样带上，body 必须就是申请时那个 file（大小变了签名就失效，返回 403）
+  const put = await fetch(url, { method: 'PUT', headers, body: file });
+  if (!put.ok) throw new Error('上传失败');
+  // 3. 把 key（对象键，不是 url）存进请帖 data，例如 data.gallery.push({ url: key, width, height })
+  ```
+  - 照片先在前端压缩/转 webp 再上传，`size` 和 `contentType` 用压缩后的 Blob 的值；允许的类型和大小上限见 `src/routes/api/upload-url/+server.ts` 的 `KINDS`。
+  - 签名 10 分钟有效，每个文件单独申请一次，不要复用 `url`。要显示进度就把第 2 步换成 `XMLHttpRequest`（`upload.onprogress`），请求方法和请求头不变。
 - 旧项目（min-shining-star）留下的 `myphotos/`、`usersphotos/<slug>/`、`auido/`（拼写就是这样）原样保留不挪，导入旧数据时直接引用这些对象键；新上传的一律走 `inv/<请帖id>/`。
 - 环境变量见 `docs/ENV.md`。
 
@@ -131,5 +153,5 @@ npm run db:studio    # 可视化查看数据库
 - 不要提交 `data/*.db`、`.env`。
 
 ## 还没做（以后再做）
-登录、支付、微信分享卡片、编辑器 `/editor/[id]`、上传 `/api/upload-url`、发布与 CDN 刷新、后台 `/admin/[id]`。
+登录、支付、微信分享卡片、编辑器 `/editor/[id]`、上传接口的登录校验（`/api/upload-url` 已写好，生产环境暂时返回 403）、发布与 CDN 刷新、后台 `/admin/[id]`。
 字体目前从 Google Fonts 加载，国内/微信里可能很慢或加载不了，上线前改成自托管或国内镜像。

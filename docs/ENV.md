@@ -15,7 +15,7 @@
 
 部署时还需要（见 AGENTS.md「部署备忘」）：`ORIGIN=https://你的域名`。
 
-## 以后接腾讯云 COS 时要加的（暂未使用）
+## 腾讯云 COS（服务端）
 
 来自旧项目 min-shining-star 的配置，做「照片上传 / 按 slug 列相册」时再加进 `.env`：
 
@@ -29,4 +29,8 @@
 
 旧项目里实际的路径约定：照片在 `myphotos/`、用户相册在 `usersphotos/{slug}/`，音频目录名是 **`auido/`**（拼写就是这样，不是 audio）。
 
-建议：浏览器直传用 STS 临时密钥（服务端用上面的永久密钥换取，只授权上传到指定前缀），不要把永久密钥下发给前端。
+上传方案：浏览器直传用**预签名 URL**（`/api/upload-url` 用上面的永久密钥给单个对象键签 PUT 地址，见 `src/lib/server/cos.ts`），永久密钥不下发给前端。`COS_SECRET_ID` / `COS_SECRET_KEY` / `COS_BUCKET` / `COS_REGION` 现在已被 `/api/upload-url` 使用，没配时接口返回 503。
+
+建议给这对密钥用 CAM 子账号，只授权这个存储桶的 `PutObject`（以后做删除再加 `DeleteObject`、`GetBucket`），不要用主账号密钥。
+
+存储桶 CORS（COS 控制台 → 安全管理 → 跨域访问 CORS 设置）：来源填正式域名和 `http://localhost:5173`，方法勾 `PUT`，Allow-Headers 填 `*`，Expose-Headers 填 `ETag`。
