@@ -8,7 +8,7 @@
 - SvelteKit 2 + **Svelte 5，只用 runes** + TypeScript
 - SQLite（better-sqlite3，WAL）+ Drizzle ORM
 - 图片/音频：腾讯云 COS + CDN（浏览器直传，文件不经过服务器）
-- 部署：adapter-node + pm2 + Caddy（反代 + HTTPS），2 核 2G。**不在服务器上 build**，在本地或 GitHub Actions 构建后上传 `build/`
+- 部署：adapter-node，腾讯云服务器上用 Docker 官方 Node 镜像挂载 `build/` 运行，前面是 Nginx（HTTPS 反代）。**不在服务器上 build**，本机构建后 `scripts/deploy.sh` 上传。详见 [docs/DEPLOY.md](docs/DEPLOY.md)
 
 ## Svelte 5 语法规则（强制）
 `svelte.config.js` 里开了 `compilerOptions.runes = true`，写旧语法会直接编译失败。
@@ -162,10 +162,14 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
 ## CDN 规则
 `/editor*`、`/api*`、`/admin*`、`/login*` 不缓存；其余（请帖页、`/_app`）缓存。
 
-## 部署备忘
-- adapter-node 在 Caddy 后面：设置 `ORIGIN=https://你的域名`（否则表单 POST 会被 CSRF 检查拒绝），`DATABASE_URL` 指向数据目录；再设 `ADDRESS_HEADER=X-Forwarded-For`、`XFF_DEPTH=1`，否则回执限流拿到的 IP 全是 127.0.0.1。
-- 回执限流计数在进程内存里，所以 pm2 只能跑**单实例**（fork 模式），不要开 cluster。
-- 服务器上只需 `npm ci --omit=dev` + `node scripts/migrate.js` + `pm2 start build/index.js`（adapter-node 不会自动读 `.env`，环境变量需配在 pm2 配置里或用 `node --env-file=.env build/index.js`）。
+## 部署
+**部署相关的一切（服务器、目录、环境变量、数据库、排查、踩过的坑）都在 [docs/DEPLOY.md](docs/DEPLOY.md)，动部署前先读它。** 要点：
+- 发布：本机项目根目录 `scripts/deploy.sh`（检查 → 构建 → 上传 → 装依赖 → 备份并迁移数据库 → 切换 → 健康检查）；回退 `scripts/deploy.sh rollback`。
+- 服务器 `ubuntu@124.222.10.61`，用 SSH 密钥登录，**不要向用户要服务器密码**，也不要把任何密钥写进文档、聊天或记忆。
+- 线上数据库 `/var/lib/wedding-invite/app.db` 是正式数据（含宾客回执），**不和本地 `data/app.db` 同步**，绝不能用本地库覆盖线上库。
+- 部署文件：`deploy/compose.yaml`、`deploy/nginx/`、`deploy/env.production.example`。Nginx 配置不会被 `deploy.sh` 自动更新。
+- 只能跑单实例（回执限流计数在进程内存里）；`ORIGIN`、`ADDRESS_HEADER` 已在 compose 里配好。
+- 改了生产服务器上的东西（Nginx、删文件、停容器）属于不可撤销操作，先征得用户同意。
 
 ## 常用命令
 ```bash
@@ -196,5 +200,5 @@ npm run db:studio    # 可视化查看数据库
 - 不要提交 `data/*.db`、`data/fonts/`、`.env`。
 
 ## 还没做（以后再做）
-登录、支付、微信分享卡片、编辑器 `/editor/[id]`、上传接口的登录校验（`/api/upload-url` 已写好，生产环境暂时返回 403）、发布与 CDN 刷新、后台 `/admin/[id]`。
+登录、支付、微信 JS-SDK 分享卡片、CDN 回源、数据库每天备份到 COS、编辑器 `/editor/[id]`、上传接口的登录校验（`/api/upload-url` 已写好，生产环境暂时返回 403）、发布与 CDN 刷新、后台 `/admin/[id]`。
 字体已改为自托管 COS 切片（`fonts/<slug>.css` + `unicode-range` 按需加载），注意 COS / CDN 需返回 `Access-Control-Allow-Origin` 响应头，否则浏览器会拦截跨域 `.woff2`。

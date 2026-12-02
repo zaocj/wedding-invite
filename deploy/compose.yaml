@@ -1,0 +1,42 @@
+# 新站容器（服务器上的位置：/srv/wedding-invite/compose.yaml，由 scripts/deploy.sh 每次部署时覆盖上传）
+# 不在服务器上打镜像：直接用官方 Node 镜像，把 /srv/wedding-invite/current（指向某个 releases/<时间> 目录）只读挂进去跑 `node build`。
+# 数据库在 /var/lib/wedding-invite/app.db（挂到容器 /data），换版本、删容器都不影响数据。
+# Docker Hub 在服务器上连不上，镜像走腾讯云内网镜像源 mirror.ccs.tencentyun.com。
+name: wedding-invite
+
+services:
+  app:
+    image: mirror.ccs.tencentyun.com/library/node:22-bookworm-slim
+    # 和服务器 ubuntu 用户同一个 uid，数据目录不用 root
+    user: '1000:1000'
+    init: true
+    working_dir: /app
+    command: ['node', 'build']
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: '3000'
+      DATABASE_URL: /data/app.db
+      # Nginx 在前面，表单提交的来源校验和客户端 IP 都按它来
+      ORIGIN: https://minvitation.site
+      ADDRESS_HEADER: X-Real-IP
+    volumes:
+      # current 是符号链接，容器创建时才解析，所以 deploy.sh 每次都 --force-recreate
+      - ./current:/app:ro
+      - /var/lib/wedding-invite:/data
+    ports:
+      - '127.0.0.1:3000:3000'
+    restart: unless-stopped
+    mem_limit: 384m
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'

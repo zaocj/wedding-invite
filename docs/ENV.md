@@ -15,7 +15,7 @@
 
 `PUBLIC_` 开头的变量会出现在网页里，任何人都能看到，这是高德 JS API 的正常用法。防止被别人盗用要靠高德控制台里的**域名白名单**：上线前把正式域名（以及本地调试用的 `localhost`）加进去。
 
-部署时还需要（见 AGENTS.md「部署备忘」）：`ORIGIN=https://你的域名`。
+线上的 `ORIGIN`、`ADDRESS_HEADER`、`DATABASE_URL` 等已写在 `deploy/compose.yaml` 里，其余变量在服务器 `/srv/wedding-invite/.env`，见 [DEPLOY.md](DEPLOY.md)。
 
 ## 腾讯云 COS（服务端）
 
