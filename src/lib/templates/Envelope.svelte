@@ -24,7 +24,8 @@
 
 <script lang="ts">
 	import type { TemplateProps } from "./types";
-	import { autoScrollAttr, normalize } from "./types";
+	import { albumOptions, autoScrollAttr, normalize } from "./types";
+	import Album from "./Album.svelte";
 	import { fontCssUrls, withMedia } from "$lib/media";
 	import { amapUrl, dateTexts, TONES } from "./format";
 	import { ICONS } from "./icons";
@@ -44,7 +45,9 @@
 	const sealText = $derived(
 		data.seal || `${data.groom.slice(0, 1)}&${data.bride.slice(0, 1)}`,
 	);
-	const gallery = $derived(data.gallery.slice(0, 4));
+	/** 相册样式和参数来自 data.album（见 types.ts 的 AlbumConfig）；不填 = 原来的轮播，最多 4 张 */
+	const album = $derived(albumOptions(data.album, 4));
+	const gallery = $derived(data.gallery.slice(0, album.max));
 	const letter = $derived(
 		data.letter?.length
 			? data.letter
@@ -256,10 +259,11 @@
 			<section class="sheet rv" style="--r:.5deg">
 				<div class="lb">Our Moments</div>
 				<h2 class="h2">夹在信里的照片</h2>
+				{#if album.style === 'carousel'}
 				<div
 					class="gal"
 					data-carousel
-					data-autoplay="1500"
+					data-autoplay={album.autoplay}
 					role="region"
 					aria-label="夹在信里的照片，可左右滑动查看"
 				>
@@ -323,6 +327,9 @@
 						</div>
 					{/if}
 				</div>
+				{:else}
+					<Album photos={gallery} options={album} label="夹在信里的照片" theme="--al-ink:var(--ink);--al-muted:var(--mu);--al-accent:var(--wx);--al-card:#fffefb;--al-font:var(--hd)" />
+				{/if}
 			</section>
 		{/if}
 

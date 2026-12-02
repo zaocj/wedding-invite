@@ -7,7 +7,8 @@
 -->
 <script lang="ts">
 	import type { TemplateProps } from "./types";
-	import { autoScrollAttr, normalize } from "./types";
+	import { albumOptions, autoScrollAttr, normalize } from "./types";
+	import Album from "./Album.svelte";
 	import { fontCssUrls, withMedia } from "$lib/media";
 	import { amapUrl, dateTexts, TONES } from "./format";
 	import { ICONS } from "./icons";
@@ -24,7 +25,9 @@
 	const data = $derived(withMedia(normalize(raw)));
 	const t = $derived(dateTexts(data.date));
 	const couple = $derived(`${data.groom} & ${data.bride}`);
-	const wall = $derived(data.gallery.slice(0, 6));
+	/** 相册样式和参数来自 data.album（见 types.ts 的 AlbumConfig）；不填 = 原来的轮播，最多 6 张 */
+	const album = $derived(albumOptions(data.album, 6));
+	const wall = $derived(data.gallery.slice(0, album.max));
 	const letter = $derived(
 		data.letter?.length
 			? data.letter
@@ -214,10 +217,11 @@
 		{#if wall.length}
 			<section class="sec">
 				<h2 class="h2 rv" style="--r:-2deg">我们的小故事</h2>
+				{#if album.style === 'carousel'}
 				<div
 					class="gal rv"
 					data-carousel
-					data-autoplay="1500"
+					data-autoplay={album.autoplay}
 					role="region"
 					aria-label="我们的小故事相册，可左右滑动查看"
 				>
@@ -285,6 +289,9 @@
 						</div>
 					{/if}
 				</div>
+				{:else}
+					<Album photos={wall} options={album} label="我们的小故事" theme="--al-ink:var(--ink);--al-muted:var(--mu);--al-accent:var(--rd);--al-card:var(--wh);--al-font:var(--hd)" />
+				{/if}
 			</section>
 		{/if}
 

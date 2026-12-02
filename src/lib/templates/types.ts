@@ -5,10 +5,109 @@
 export interface Photo {
 	/** COS 对象键（如 inv/<请帖id>/photos/a.webp）；旧数据可能是完整网址；空字符串 = 还没上传，模板显示占位色块 */
 	url: string;
+	/** 照片说明；时间轴、卡片堆叠、滚动视差会显示，轮播看模板 */
 	caption?: string;
+	/** 时间轴故事的小标题，如 '初见' */
+	title?: string;
+	/** 这张照片的日期，按原样显示，如 '2019.05.20'、'2021 年秋'；时间轴故事用 */
+	date?: string;
 	/** 原图宽高（导入/上传时读出来），页面可以提前占位 */
 	width?: number;
 	height?: number;
+}
+
+/**
+ * 相册交互样式：
+ *   carousel  横向轮播（默认，各模板原来的样式）
+ *   timeline  时间轴故事：竖向时间线，配日期、小标题和说明
+ *   stack     卡片堆叠：照片叠成一摞，左右滑走一张露出下一张
+ *   parallax  滚动视差：大图随页面滚动错位移动
+ *   masonry   瀑布流：两三列错落拼贴，点开看大图（灯箱）
+ *   filmstrip 胶片条：底片边框的横向长条，缓慢自动滚动，可手动滑
+ */
+export const ALBUM_STYLES = ['carousel', 'timeline', 'stack', 'parallax', 'masonry', 'filmstrip'] as const;
+export type AlbumStyle = (typeof ALBUM_STYLES)[number];
+
+/** 照片最多显示多少张（新样式的上限；轮播仍以模板自带的张数为上限） */
+export const ALBUM_MAX = 30;
+
+/**
+ * 请帖 JSON 里的 `album` 字段，全部可选。不写 = 各模板原来的轮播，行为不变。
+ * 例：{ "style": "stack", "autoplay": 3000, "loop": true }
+ */
+export interface AlbumConfig {
+	/** 交互样式，默认 'carousel' */
+	style?: AlbumStyle;
+	/** 最多显示几张（按 gallery 顺序取前 N 张），默认用模板上限；轮播不会超过模板上限，其它样式最多 30 */
+	max?: number;
+	/** 自动播放（轮播、卡片堆叠）：true = 默认间隔（轮播 1500ms、堆叠 3000ms），false = 关闭，数字 = 间隔毫秒（800–20000）；胶片条写 false 停止自动滚动 */
+	autoplay?: boolean | number;
+	/** 卡片堆叠：滑完最后一张后是否叠回去继续，默认 true；false 时显示「再看一遍」 */
+	loop?: boolean;
+	/** 是否显示照片的 date / title / caption，默认 true */
+	captions?: boolean;
+	/** 滚动视差强度 0–0.6（图片相对框位移的比例），默认 0.25；0 = 关闭视差 */
+	parallax?: number;
+	/** 瀑布流列数 2 或 3，默认 2 */
+	columns?: number;
+	/** 点照片全屏看大图（可左右滑）。瀑布流、胶片条默认 true；时间轴、视差默认 false；轮播、堆叠不支持 */
+	lightbox?: boolean;
+	/** 胶片条自动滚动速度（px/秒，10–120），默认 30；autoplay: false 时不自动滚动 */
+	speed?: number;
+	/** 是否显示相册下方的操作提示（「轻触照片，查看大图」「左右滑动胶片」「左右滑动，翻看下一张」），默认 true */
+	hint?: boolean;
+}
+
+/** albumOptions() 算好的相册参数，模板和 Album.svelte 直接用 */
+export interface AlbumOptions {
+	style: AlbumStyle;
+	max: number;
+	/** 自动播放间隔毫秒，0 = 不自动播放 */
+	autoplay: number;
+	loop: boolean;
+	captions: boolean;
+	parallax: number;
+	columns: number;
+	lightbox: boolean;
+	/** 胶片条自动滚动速度 px/秒，0 = 不自动滚动 */
+	speed: number;
+	hint: boolean;
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+/**
+ * 根据请帖 data.album 和模板自带的照片上限，算出最终的相册参数。
+ * 默认值保证老请帖（没有 album 字段）和以前完全一样：轮播、1500ms 自动播放、模板上限张数。
+ */
+export function albumOptions(a: AlbumConfig | undefined, templateMax: number): AlbumOptions {
+	const style: AlbumStyle = a?.style && ALBUM_STYLES.includes(a.style) ? a.style : 'carousel';
+	const cap = style === 'carousel' ? templateMax : ALBUM_MAX;
+	const max = typeof a?.max === 'number' && a.max >= 1 ? Math.min(Math.floor(a.max), cap) : templateMax;
+	const defaultDelay = style === 'carousel' ? 1500 : style === 'stack' ? 3000 : 0;
+	const ap = a?.autoplay;
+	const autoplay =
+		ap === false ? 0 : typeof ap === 'number' && Number.isFinite(ap) && ap > 0 ? clamp(ap, 800, 20000) : defaultDelay;
+	return {
+		style,
+		max,
+		autoplay: style === 'carousel' || style === 'stack' ? autoplay : 0,
+		loop: a?.loop ?? true,
+		captions: a?.captions ?? true,
+		parallax: typeof a?.parallax === 'number' && Number.isFinite(a.parallax) ? clamp(a.parallax, 0, 0.6) : 0.25,
+		columns: a?.columns === 3 ? 3 : 2,
+		lightbox:
+			style === 'carousel' || style === 'stack'
+				? false
+				: (a?.lightbox ?? (style === 'masonry' || style === 'filmstrip')),
+		speed:
+			style !== 'filmstrip' || ap === false
+				? 0
+				: typeof a?.speed === 'number' && Number.isFinite(a.speed) && a.speed > 0
+					? clamp(a.speed, 10, 120)
+					: 30,
+		hint: a?.hint ?? true
+	};
 }
 
 export interface ScheduleItem {
@@ -48,6 +147,8 @@ export interface InvitationData {
 	endPhoto?: string;
 	/** 照片墙。拍立得用前 6 张，信封用前 4 张，花园用前 6 张，中式红用前 12 张 */
 	gallery: Photo[];
+	/** 照片墙交互样式和参数（轮播 / 时间轴故事 / 卡片堆叠 / 滚动视差），不填 = 模板原来的轮播 */
+	album?: AlbumConfig;
 	/** 当天流程 */
 	schedule: ScheduleItem[];
 
@@ -106,6 +207,7 @@ export function normalize(d: Partial<InvitationData>): InvitationData {
 		coverPhoto: d.coverPhoto ?? '',
 		endPhoto: d.endPhoto ?? '',
 		gallery: d.gallery ?? [],
+		album: d.album ?? {},
 		schedule: d.schedule ?? [],
 		audience: d.audience ?? 'couple',
 		hosts: d.hosts?.filter((h) => h.name.trim()) ?? [],

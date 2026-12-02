@@ -6,7 +6,8 @@
 -->
 <script lang="ts">
 	import type { TemplateProps } from "./types";
-	import { autoScrollAttr, normalize } from "./types";
+	import { albumOptions, autoScrollAttr, normalize } from "./types";
+	import Album from "./Album.svelte";
 	import { fontCssUrls, withMedia } from "$lib/media";
 	import { amapUrl, dateTexts, TONES } from "./format";
 	import { ICONS } from "./icons";
@@ -49,7 +50,9 @@
 	const subDate = $derived(
 		[data.lunar, t.weekZh].filter(Boolean).join(" · "),
 	);
-	const gallery = $derived(data.gallery.slice(0, 12));
+	/** 相册样式和参数来自 data.album（见 types.ts 的 AlbumConfig）；不填 = 原来的轮播，最多 12 张 */
+	const album = $derived(albumOptions(data.album, 12));
+	const gallery = $derived(data.gallery.slice(0, album.max));
 
 	const announcement = $derived(
 		data.announcement?.length
@@ -261,7 +264,8 @@
 					<h2>良缘天定 佳偶天成</h2>
 					<p>从此，良辰与共<br />往后，美景同看</p>
 				</div>
-				<div class="gallery-media" data-carousel data-autoplay="1500">
+				{#if album.style === 'carousel'}
+				<div class="gallery-media" data-carousel data-autoplay={album.autoplay}>
 					<div class="gallery-photo">
 						<div class="track" data-track>
 							{#each gallery as p, i (i)}
@@ -306,6 +310,9 @@
 						{/if}
 					</div>
 				</div>
+				{:else}
+					<Album photos={gallery} options={album} label="新人婚纱相册" theme="--al-ink:var(--gold);--al-muted:var(--muted);--al-accent:var(--gold);--al-card:#fff8ec;--al-card-ink:#5a1a1f;--al-card-accent:var(--red);--al-font:var(--cali)" />
+				{/if}
 			</section>
 		{/if}
 

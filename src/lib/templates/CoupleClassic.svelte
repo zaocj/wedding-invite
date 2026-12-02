@@ -21,7 +21,8 @@
 
 <script lang="ts">
 	import type { TemplateProps } from './types';
-	import { autoScrollAttr, normalize } from './types';
+	import { albumOptions, autoScrollAttr, normalize } from './types';
+	import Album from './Album.svelte';
 	import { fontCssUrls, withMedia } from '$lib/media';
 	import { amapUrl, dateTexts, monthGrid, TONES } from './format';
 	import { ICONS } from './icons';
@@ -35,7 +36,9 @@
 	const data = $derived(withMedia(normalize(raw)));
 	const t = $derived(dateTexts(data.date));
 	const couple = $derived(`${data.groom} & ${data.bride}`);
-	const gallery = $derived(data.gallery.slice(0, 12));
+	/** 相册样式和参数来自 data.album（见 types.ts 的 AlbumConfig）；不填 = 原来的轮播，最多 12 张 */
+	const album = $derived(albumOptions(data.album, 12));
+	const gallery = $derived(data.gallery.slice(0, album.max));
 	const cells = $derived(monthGrid(t.Y, t.M));
 	const subDate = $derived([t.weekZh, data.lunar].filter(Boolean).join(' · '));
 
@@ -200,7 +203,8 @@
 		{#if gallery.length}
 			<section class="gal-sec">
 				<div class="wrap">{@render heading('婚礼相册')}</div>
-				<div class="gal rv" data-carousel data-autoplay="1500" role="region" aria-label="婚礼相册，可左右滑动查看">
+				{#if album.style === 'carousel'}
+				<div class="gal rv" data-carousel data-autoplay={album.autoplay} role="region" aria-label="婚礼相册，可左右滑动查看">
 					<div class="track" data-track>
 						{#each gallery as p, i (i)}
 							<div class="slide">{@render photo(p.url, i)}</div>
@@ -214,6 +218,9 @@
 						</div>
 					{/if}
 				</div>
+				{:else}
+					<Album photos={gallery} options={album} label="婚礼相册" theme="--al-ink:var(--ink);--al-muted:var(--sand);--al-accent:var(--primary);--al-card:#fff;--al-gutter:24px;--al-font:var(--cali)" />
+				{/if}
 			</section>
 		{/if}
 

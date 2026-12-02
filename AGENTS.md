@@ -28,6 +28,7 @@ src/lib/templates/      每个模板 = 一个 Svelte 组件，代表整张请帖
   Polaroid.svelte  Envelope.svelte  GardenLight.svelte
   CoupleClassic.svelte  ParentsClassic.svelte   中式红新人版 / 父母版（迁移自 ../min-shining-star）
   icons.ts              模板共用的线性图标
+  Album.svelte          相册的新样式（时间轴故事 / 卡片堆叠 / 滚动视差 / 瀑布流 / 胶片条），所有模板共用；轮播仍由各模板自己画
 src/lib/server/db/      schema.ts（三张表）、client.ts（建连接+pragma）、index.ts（应用内单例）
 src/lib/server/slug.ts  slug 格式和保留词
 src/lib/server/cos.ts   COS 客户端（cos-nodejs-sdk-v5）+ 预签名上传 presignPut()，只在服务端用
@@ -64,9 +65,40 @@ src/lib/site.ts         站点级公开配置（`PUBLIC_ICP_NUMBER` 备案号）
   - `[data-copy=文本]` 复制；`[data-pick=字段名]` 单选按钮组
   - `form[data-rsvp]`：`data-ok`（成功提示元素 id）、`data-ok-yes` / `data-ok-no`（`{name}` 占位）、`data-stamp-delay`
   - `[data-carousel]` 相册轮播：`[data-track]`（scroll-snap 容器）、`[data-prev]` / `[data-next]`、`[data-dot]`、`[data-index]`、`[data-toggle]`、`data-autoplay=毫秒`
+  - `[data-stack]` 相册卡片堆叠：`[data-deck]`（`touch-action: pan-y`）、`[data-card]`、`[data-st-prev]` / `[data-st-next]`、`[data-index]`、`[data-replay]`、`data-autoplay=毫秒`、`data-loop`
+  - `[data-parallax=强度]` 相册滚动视差：每个 `[data-px]` 随滚动在父元素（外框）里错位移动
+  - `[data-filmstrip]` 相册胶片条：`[data-fs-strip]`（横向滚动容器）、`[data-clone]`（无缝循环用的第二份）、`data-speed=px/秒`
+  - `[data-lightbox]` 灯箱：里面的 `[data-lb=序号]`（`data-lb-cap` 说明）点开全屏大图；灯箱 DOM 和样式由 invite.js 动态创建，返回键先关灯箱
   - `[data-autoscroll=px/s]` 页面自动滚动（由 `data.autoScroll` 控制，默认开启 80px/s，`false` 时关闭；开屏后 1.5s 启动，轻触即停，滚到底部自动停止）
   - `[data-amap=Key]` 高德内嵌地图：`data-amap-sec`、`data-keyword`、`data-city`，Key 来自 `PUBLIC_AMAP_KEY`（见 docs/ENV.md）
 - 改了 `src/lib/scripts/` 后重新构建会自动换文件名 hash，部署后刷新对应请帖页 HTML 的 CDN 缓存即可。
+
+## 相册交互（`data.album`）
+照片仍放在 `gallery` 数组里（顺序 = 显示顺序，`url` 只存 COS 对象键），交互样式和参数放在同级的 `album` 对象里，全部可选；
+**不写 `album` = 各模板原来的轮播（1500ms 自动播放、模板自带上限），已导入的请帖不受影响**。类型和默认值见 `types.ts` 的 `AlbumConfig` / `albumOptions()`，格式校验在 `rules.ts`。
+```jsonc
+"gallery": [
+  { "url": "inv/<请帖id>/photos/k3f9x2.webp", "date": "2019.05.20", "title": "初见", "caption": "图书馆靠窗的位置", "width": 1080, "height": 1440 }
+],
+"album": {
+  "style": "timeline",   // carousel 轮播（默认）| timeline 时间轴故事 | stack 卡片堆叠 | parallax 滚动视差 | masonry 瀑布流 | filmstrip 胶片条
+  "max": 12,             // 最多显示几张；默认 = 模板上限。轮播不超过模板上限，其它样式最多 30
+  "autoplay": 3000,      // 轮播 / 堆叠：true 默认间隔（轮播 1500、堆叠 3000）、false 关闭、数字 = 毫秒（800–20000）；胶片条 false = 不自动滚动
+  "loop": true,          // 堆叠：滑完最后一张后叠回去继续；false 时显示「再看一遍」
+  "captions": true,      // 是否显示照片的 date / title / caption
+  "parallax": 0.25,      // 视差强度 0–0.6，0 = 关闭
+  "columns": 2,          // 瀑布流列数 2 或 3
+  "lightbox": true,      // 点照片全屏看大图：瀑布流、胶片条默认开；时间轴、视差默认关；轮播、堆叠不支持
+  "speed": 30,           // 胶片条自动滚动速度，px/秒（10–120）
+  "hint": true           // 是否显示相册下方的操作提示（看大图 / 滑动胶片 / 翻看下一张），默认 true
+}
+```
+- `date` 是给人看的文字，按原样显示（`2019.05.20`、`2021 年秋` 都行），不做日期解析。
+- 模板接入方式：`const album = $derived(albumOptions(data.album, 模板上限))`，照片 `data.gallery.slice(0, album.max)`；
+  `album.style === 'carousel'` 时渲染模板自己的轮播（`data-autoplay={album.autoplay}`），否则渲染 `<Album photos options theme label />`。
+  `theme` 用 CSS 变量把模板配色传进去：`--al-ink`、`--al-muted`、`--al-accent`、`--al-card`、`--al-card-ink`、`--al-card-accent`、`--al-font`、`--al-gutter`（左右留白）。
+- 新增一种样式：`types.ts` 的 `ALBUM_STYLES` 加 id → `Album.svelte` 加分支 → 需要交互的话在 `invite.js` 加 `[data-xxx]` 段落 → 这里和 `rules.ts` 同步。
+- 微信手机端：堆叠只接管横向拖动，竖向滑动照常滚动页面；视差只更新屏幕附近的图片、只改 `transform`；`prefers-reduced-motion` 时都关闭动画。
 
 ## 数据库
 - 表：`users`、`invitations`（id, userId, slug, templateId, data JSON, status draft/published, paidAt, createdAt, updatedAt）、`rsvps`（invitationId, name, attending, guests, message, createdAt）
@@ -132,7 +164,7 @@ src/lib/site.ts         站点级公开配置（`PUBLIC_ICP_NUMBER` 备案号）
 ```bash
 npm install          # 安装依赖（Node 20.19+ / 22）
 npm run db:migrate   # 应用 drizzle/ 下的迁移（生成 data/app.db）
-npm run db:seed      # 写入 6 份测试请帖（5 套模板，父母版含男方/女方两视角）
+npm run db:seed      # 写入测试请帖（5 套模板，父母版含男方/女方两视角，另有 demo-album-timeline / stack / parallax / masonry / filmstrip 五种相册样式）
 npm run db:import -- data/invitations/<id>.json [--dry-run]   # 导入真实请帖（先校验、查 COS、备份数据库）
 npm run fonts:fetch  # 拉取 Google Fonts 切片到 data/fonts/（上传到 COS fonts/ 用）
 npm run dev          # http://localhost:5173
