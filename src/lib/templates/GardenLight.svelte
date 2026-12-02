@@ -7,7 +7,7 @@
 <script lang="ts">
 	import type { TemplateProps } from './types';
 	import { normalize } from './types';
-	import { withMedia } from '$lib/media';
+	import { fontCssUrls, withMedia } from '$lib/media';
 	import { amapUrl, clock12, dateTexts } from './format';
 
 	let { data: raw, invitationId = '', preview = false }: TemplateProps = $props();
@@ -40,15 +40,15 @@
 		['#E7EEDD', '#8FA683', '4/5'],
 		['#FDF0D2', '#E3A8A5', '4/5']
 	];
+	const fontLinks = fontCssUrls(['cormorant-garamond', 'noto-serif-sc']);
 </script>
 
 <svelte:head>
 	<title>{couple} · 婚礼请柬</title>
 	<meta name="description" content="{couple} 的婚礼请柬 · {t.dateZh}" />
-	<link
-		rel="stylesheet"
-		href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=Noto+Serif+SC:wght@400;700&display=swap"
-	/>
+	{#each fontLinks as href (href)}
+		<link rel="stylesheet" {href} />
+	{/each}
 	{#if !preview}
 		<script src="/js/invite.js" defer></script>
 		<script src="/js/garden.js" defer></script>

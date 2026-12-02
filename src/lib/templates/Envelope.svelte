@@ -17,7 +17,7 @@
 <script lang="ts">
 	import type { TemplateProps } from './types';
 	import { normalize } from './types';
-	import { withMedia } from '$lib/media';
+	import { fontCssUrls, withMedia } from '$lib/media';
 	import { amapUrl, dateTexts, TONES } from './format';
 
 	let { data: raw, invitationId = '', preview = false }: TemplateProps = $props();
@@ -35,15 +35,15 @@
 
 	const GAL_TONES = [TONES[0], TONES[1], TONES[2], TONES[5]];
 	const ROT = [-2.5, 2, 1.5, -2];
+	const fontLinks = fontCssUrls(['cormorant-garamond', 'long-cang', 'ma-shan-zheng', 'noto-serif-sc']);
 </script>
 
 <svelte:head>
 	<title>{couple} · 婚礼请柬</title>
 	<meta name="description" content="{couple} 的婚礼请柬 · {t.dateZh}" />
-	<link
-		rel="stylesheet"
-		href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Long+Cang&family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600&display=swap"
-	/>
+	{#each fontLinks as href (href)}
+		<link rel="stylesheet" {href} />
+	{/each}
 	{#if !preview}
 		<script src="/js/invite.js" defer></script>
 		<script src="/js/envelope.js" defer></script>

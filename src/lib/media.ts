@@ -56,3 +56,19 @@ export function withMedia(d: InvitationData): InvitationData {
 		gallery: d.gallery.map((p) => ({ ...p, url: mediaUrl(p.url, 'gallery') }))
 	};
 }
+
+/** 托管在 COS `fonts/<slug>.css` 的切片字体清单（由 scripts/fetch-google-fonts.ts 拉取） */
+export type FontSlug =
+	| 'noto-serif-sc'
+	| 'ma-shan-zheng'
+	| 'long-cang'
+	| 'caveat'
+	| 'cormorant-garamond';
+
+/**
+ * 字体切片 CSS 网址列表。
+ * 每个 CSS 仅声明按 unicode-range 拆分的 @font-face，浏览器只按需拉取页面实际用到的字符分片。
+ */
+export function fontCssUrls(fonts: readonly FontSlug[]): string[] {
+	return fonts.map((slug) => mediaUrl(`fonts/${slug}.css`)).filter(Boolean);
+}

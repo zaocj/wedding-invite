@@ -7,7 +7,7 @@
 <script lang="ts">
 	import type { TemplateProps } from './types';
 	import { normalize } from './types';
-	import { withMedia } from '$lib/media';
+	import { fontCssUrls, withMedia } from '$lib/media';
 	import { amapUrl, dateTexts, TONES } from './format';
 	import { ICONS } from './icons';
 
@@ -44,15 +44,15 @@
 		data.thanksText || '山河远阔，人间烟火，感恩一路相伴。\n期待在最好的时节，与您共赴这场爱的盛宴。'
 	);
 	const pad = (n: number) => String(n).padStart(2, '0');
+	const fontLinks = fontCssUrls(['ma-shan-zheng', 'noto-serif-sc']);
 </script>
 
 <svelte:head>
 	<title>{names} · 婚礼请柬</title>
 	<meta name="description" content="{names} 的婚礼请柬 · {t.dateZh}" />
-	<link
-		rel="stylesheet"
-		href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600;900&display=swap"
-	/>
+	{#each fontLinks as href (href)}
+		<link rel="stylesheet" {href} />
+	{/each}
 	{#if !preview}
 		<script src="/js/invite.js" defer></script>
 		<script src="/js/parents-classic.js" defer></script>

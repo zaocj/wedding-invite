@@ -72,8 +72,8 @@ src/lib/media.ts        COS 对象键 → 网址（mediaUrl / withMedia），依
 - 连接时开 `journal_mode=WAL`、`synchronous=NORMAL`、`foreign_keys=ON`、`busy_timeout=5000`（见 `client.ts`）。
 - 改表流程：改 `schema.ts` → `npm run db:generate` → 检查 `drizzle/` 里新 SQL → `npm run db:migrate`。不要用 `drizzle-kit push`。
 
-## 图片 / 音乐存储（腾讯云 COS）
-> 实现在 `src/lib/media.ts`：`mediaUrl(key, preset?)` 和 `withMedia(data)`。
+## 图片 / 音乐 / 字体存储（腾讯云 COS）
+> 实现在 `src/lib/media.ts`：`mediaUrl(key, preset?)`、`withMedia(data)` 和 `fontCssUrls(fonts)`。
 
 - **数据库只存 COS 对象键，不存完整网址**。例：`inv/<请帖id>/photos/k3f9x2.webp`，不要写 `https://image.xxx.com/...`。
   页面渲染时由 `mediaUrl(key, preset?)` 拼上 `PUBLIC_MEDIA_BASE_URL` 和缩图参数（腾讯云数据万象 `?imageMogr2/...`），`preset` 取 `cover` / `gallery` / `avatar`。
@@ -83,6 +83,7 @@ src/lib/media.ts        COS 对象键 → 网址（mediaUrl / withMedia），依
   inv/<请帖id>/photos/<随机名>.webp   新人上传的照片
   inv/<请帖id>/music/<随机名>.mp3     新人自己上传的音乐，只给这份请帖用
   music/library/<文件名>.mp3          公共曲库，所有请帖共用，只读
+  fonts/<slug>.css + fonts/<slug>/*.woff2  Google Fonts 按 unicode-range 切片托管，只读
   ```
 - **新人上传的歌不进 `music/library/`**：曲库只由管理员维护，`/api/upload-url` 只会签 `inv/<请帖id>/` 下的对象键，浏览器没法写 `music/library/`。
   原因：曲库是给所有新人选的公开列表，不能混进别人的私人歌曲；用户能写曲库就能覆盖、删除公共的歌；版权和内容不受控。
@@ -131,6 +132,7 @@ npm install          # 安装依赖（Node 20.19+ / 22）
 npm run db:migrate   # 应用 drizzle/ 下的迁移（生成 data/app.db）
 npm run db:seed      # 写入测试请帖 /demo-polaroid /demo-envelope /demo-garden-light
 npm run db:import -- data/invitations/<id>.json [--dry-run]   # 导入真实请帖（先校验、查 COS、备份数据库）
+npm run fonts:fetch  # 拉取 Google Fonts 切片到 data/fonts/（上传到 COS fonts/ 用）
 npm run dev          # http://localhost:5173
 npm run check        # svelte-check 类型检查，必须 0 错误 0 警告
 npm run build        # 生产构建到 build/，node build 运行（默认端口 3000）
@@ -154,4 +156,4 @@ npm run db:studio    # 可视化查看数据库
 
 ## 还没做（以后再做）
 登录、支付、微信分享卡片、编辑器 `/editor/[id]`、上传接口的登录校验（`/api/upload-url` 已写好，生产环境暂时返回 403）、发布与 CDN 刷新、后台 `/admin/[id]`。
-字体目前从 Google Fonts 加载，国内/微信里可能很慢或加载不了，上线前改成自托管或国内镜像。
+字体已改为自托管 COS 切片（`fonts/<slug>.css` + `unicode-range` 按需加载），注意 COS / CDN 需返回 `Access-Control-Allow-Origin` 响应头，否则浏览器会拦截跨域 `.woff2`。

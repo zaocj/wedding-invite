@@ -22,7 +22,7 @@
 <script lang="ts">
 	import type { TemplateProps } from './types';
 	import { normalize } from './types';
-	import { withMedia } from '$lib/media';
+	import { fontCssUrls, withMedia } from '$lib/media';
 	import { amapUrl, dateTexts, monthGrid, TONES } from './format';
 	import { ICONS } from './icons';
 	import { env } from '$env/dynamic/public';
@@ -55,15 +55,15 @@
 	/** 配了高德 key 才加载内嵌地图（由 invite.js 的 [data-amap] 处理），否则只显示场地卡片 */
 	const amapKey = env.PUBLIC_AMAP_KEY ?? '';
 	const amapSec = env.PUBLIC_AMAP_SECURITY_CODE ?? '';
+	const fontLinks = fontCssUrls(['ma-shan-zheng', 'noto-serif-sc']);
 </script>
 
 <svelte:head>
 	<title>{couple} · 婚礼请柬</title>
 	<meta name="description" content="{couple} 的婚礼请柬 · {t.dateZh}" />
-	<link
-		rel="stylesheet"
-		href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;700;900&display=swap"
-	/>
+	{#each fontLinks as href (href)}
+		<link rel="stylesheet" {href} />
+	{/each}
 	{#if !preview}
 		<script src="/js/invite.js" defer></script>
 		<script src="/js/couple-classic.js" defer></script>
