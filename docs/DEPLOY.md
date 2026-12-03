@@ -14,7 +14,7 @@
 | 反代 | Nginx 1.28：`/etc/nginx/sites-enabled/wedding-invite` → `127.0.0.1:3000`，HTTP/2 + gzip，**不做页面缓存** |
 | 证书 | 腾讯云免费证书，`/etc/nginx/ssl/<域名>/`，约 2027-02-16 到期，到期前续签替换文件后 `reload` |
 | 数据库 | `/var/lib/wedding-invite/app.db`（SQLite，容器里是 `/data/app.db`） |
-| 旧站 | 以前的 Astro 版本。2026-12-03 已停用：容器 `shining-star-app-1` 已停止（不自动重启），`/srv/shining-star` 里的私钥、证书、旧 COS 密钥和 tar 包已删；剩下配置、`invitations.json`、`backups/`、`/var/lib/invitation` 和 Docker 镜像还在 |
+| 旧站 | 以前的 Astro 版本。2026-12-03 已彻底删除：容器、镜像、`/srv/shining-star`、`/var/lib/invitation`、Nginx 配置和页面缓存都已清掉。删除前的数据和配置打包在 jack Mac 上的 `data/backups/shining-star-final-20261203.tar.gz`（已 gitignore） |
 
 ## 2. 日常发布
 
@@ -124,15 +124,3 @@ sudo tail -f /var/log/nginx/access.log /var/log/nginx/error.log
 5. `scripts/deploy.sh`。
 6. 上传证书到 `/etc/nginx/ssl/<域名>/`，按第 3 节同步 Nginx 配置，链到 `sites-enabled`，`nginx -t` 后 `reload`。
 7. 外网验证：请帖页 200、`http` 跳 `https`、交一份测试回执再删掉。
-
-## 9. 切换 / 回退到旧站（应急）
-
-```bash
-# 切回旧 Astro 站
-sudo ln -sfn /etc/nginx/sites-available/shining-star /etc/nginx/sites-enabled/shining-star
-sudo rm /etc/nginx/sites-enabled/wedding-invite
-sudo nginx -t && sudo systemctl reload nginx
-# 再切到新站：反过来操作
-```
-
-旧站容器已停止，切回前先 `sudo docker start shining-star-app-1`。旧站彻底删除后，这一节就没用了，届时删掉。
