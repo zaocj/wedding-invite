@@ -947,4 +947,22 @@
 			transition: none !important;
 		}
 	}
+
+	/* 电脑端：正文和开屏都收成手机宽度的一列（480px）居中，两边留底色，不随屏幕拉宽变形。
+	   宽屏下这一列固定 480px，所以原来按 vw 算的尺寸在这里换成 480px 时的值 */
+	@media (min-width: 560px) {
+		.root {
+			background: #f5e1e0;
+		}
+		main {
+			background: var(--bg);
+			box-shadow: 0 0 40px rgba(196, 95, 120, 0.1);
+		}
+		#se-cv {
+			left: 0;
+			right: 0;
+			max-width: 480px;
+			margin: 0 auto;
+		}
+	}
 </style>

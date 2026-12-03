@@ -62,7 +62,7 @@
 	<main id="list" class="wrap list">
 		{#each data.list as t, i (t.id)}
 			<article class="card">
-				<a class="shot" href="/templates/{t.id}" style:background={t.tint} aria-label="先看「{t.name}」的效果">
+				<a class="shot" href="/templates/{t.id}" target="_blank" rel="noopener" style:background={t.tint} aria-label="先看「{t.name}」的效果">
 					<img src={t.cover} alt="{t.name} 开屏效果" width="170" height="368" loading={i < 3 ? 'eager' : 'lazy'} />
 				</a>
 				<div class="title">
@@ -72,7 +72,7 @@
 				<p class="desc">{t.description}</p>
 				<p class="tags">{t.highlights.join(' · ')}</p>
 				<div class="actions">
-					<a class="btn line" href="/templates/{t.id}">先看效果</a>
+					<a class="btn line" href="/templates/{t.id}" target="_blank" rel="noopener">先看效果</a>
 					<form class="use" method="POST" action="/edit/new">
 						<input type="hidden" name="templateId" value={t.id} />
 						<button class="btn solid" type="submit">用这套做请帖</button>
@@ -82,7 +82,7 @@
 		{/each}
 		<div class="more">
 			<p class="more-title">更多模板筹备中</p>
-			<p>森系、星空、水墨、法式复古</p>
+			<p>星空、水墨、法式复古</p>
 		</div>
 	</main>
 

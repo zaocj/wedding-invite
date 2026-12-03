@@ -1118,4 +1118,40 @@
 			transition: none;
 		}
 	}
+
+	/* 电脑端：正文和开屏都收成手机宽度的一列（480px）居中，两边留底色，不随屏幕拉宽变形。
+	   宽屏下这一列固定 480px，所以原来按 vw 算的尺寸在这里换成 480px 时的值 */
+	@media (min-width: 560px) {
+		.root {
+			background: #efe7ee;
+		}
+		.wrap {
+			background: var(--paper);
+			box-shadow: 0 0 40px rgba(120, 90, 140, 0.08);
+		}
+		#wc-cover {
+			left: 0;
+			right: 0;
+			max-width: 480px;
+			margin: 0 auto;
+		}
+		.bq.tl {
+			left: -24px;
+		}
+		.bq.br {
+			right: -24px;
+		}
+		.bq.tr {
+			right: -29px;
+		}
+		.bq.bl {
+			left: -29px;
+		}
+		.hb.tl {
+			left: -19px;
+		}
+		.hb.br {
+			right: -19px;
+		}
+	}
 </style>

@@ -686,31 +686,36 @@
 	.mb:global(.on) { animation: spin 6s linear infinite; }
 	@keyframes spin { to { transform: rotate(360deg); } }
 
-	@media (min-width: 640px) {
-		.card { width: 340px; }
-		.cn { font-size: 48px; }
-		.hero h1 { font-size: 60px; }
-		.sh h2, .ann-line { font-size: 36px; }
-		.ann-ln { display: block; }
-		.people { gap: 24px; }
-		.av { width: 112px; height: 112px; }
-		.heart { width: 44px; height: 44px; }
-		.heart .ic { width: 20px; height: 20px; }
-		.slide { width: 320px; }
-		.track { padding-inline: calc(50% - 160px); }
-		.prev { left: 8%; }
-		.next { right: 8%; }
-		.cells { gap: 32px; }
-		.box { width: 96px; height: 96px; }
-		.box span { font-size: 48px; }
-		.cal-in { max-width: 414px; }
-	}
-	@media (min-width: 768px) {
-		.card { width: 520px; }
-	}
 
 	@media (prefers-reduced-motion: reduce) {
 		* { animation: none !important; transition: none !important; }
 		.rv { opacity: 1; transform: none; }
+	}
+
+	/* 电脑端：正文和开屏都收成手机宽度的一列（480px）居中，两边留底色，不随屏幕拉宽变形。
+	   宽屏下这一列固定 480px，所以原来按 vw 算的尺寸在这里换成 480px 时的值 */
+	@media (min-width: 560px) {
+		.root {
+			background: #efe2df;
+		}
+		main {
+			max-width: 480px;
+			margin: 0 auto;
+			background: var(--cream);
+			overflow-x: clip;
+			box-shadow: 0 0 40px rgba(120, 30, 50, 0.08);
+		}
+		#cv {
+			left: 0;
+			right: 0;
+			max-width: 480px;
+			margin: 0 auto;
+		}
+		.hero h1 {
+			font-size: 43px;
+		}
+		.mb {
+			right: calc(50% - 216px);
+		}
 	}
 </style>
