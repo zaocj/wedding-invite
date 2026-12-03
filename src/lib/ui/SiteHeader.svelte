@@ -1,12 +1,11 @@
 <!--
-  全站顶栏（固定在页面顶部）。左边品牌，右边：
+  全站顶栏（logo 字体在 src/app.html 里全站加载）（固定在页面顶部）。左边品牌，右边：
   「模板广场」→ /；「我的请帖」→ /me，只有登录了才显示；
   没登录显示「登录 / 注册」，登录了显示头像和姓名，点开是用户菜单（UserMenu：我的请帖、编辑资料、退出登录）。
   用到它的页面必须开 CSR（用户菜单要 JS），并且响应不能被 CDN 公共缓存（内容因人而异）。
 -->
 <script lang="ts">
 	import type { Viewer } from '$lib/viewer';
-	import { fontCssUrls } from '$lib/media';
 	import UserMenu from './UserMenu.svelte';
 
 	interface Props {
@@ -15,16 +14,7 @@
 		current?: 'plaza' | 'me' | null;
 	}
 	let { viewer, current = null }: Props = $props();
-
-	/** 品牌字用思源宋体切片；放在顶栏里加载，每个用顶栏的页面看到的 logo 都一样 */
-	const fontLinks = fontCssUrls(['noto-serif-sc']);
 </script>
-
-<svelte:head>
-	{#each fontLinks as href (href)}
-		<link rel="stylesheet" {href} />
-	{/each}
-</svelte:head>
 
 <header class="site">
 	<div class="bar">

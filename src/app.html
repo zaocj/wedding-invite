@@ -5,6 +5,9 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="format-detection" content="telephone=no" />
 		<style>*{box-sizing:border-box}html,body{margin:0;padding:0}</style>
+		<!-- 全站顶栏 logo 用的思源宋体切片：写死在这里，页面之间切换时不会被移除再加回来，字体就不会闪 -->
+		<link rel="preconnect" href="%sveltekit.env.PUBLIC_MEDIA_BASE_URL%" crossorigin />
+		<link rel="stylesheet" href="%sveltekit.env.PUBLIC_MEDIA_BASE_URL%/fonts/noto-serif-sc.css" />
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">
