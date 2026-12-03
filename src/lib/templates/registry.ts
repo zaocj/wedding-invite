@@ -6,6 +6,9 @@ import Envelope from './Envelope.svelte';
 import GardenLight from './GardenLight.svelte';
 import CoupleClassic from './CoupleClassic.svelte';
 import ParentsClassic from './ParentsClassic.svelte';
+import Watercolor from './Watercolor.svelte';
+import SweetEnvelope from './SweetEnvelope.svelte';
+import ForestNatural from './ForestNatural.svelte';
 
 /** 编辑器根据这个清单决定显示哪些表单项 */
 export type FieldKey = keyof InvitationData;
@@ -94,6 +97,39 @@ export const templates: TemplateDef[] = [
 		galleryMax: 12,
 		themeColor: '#a51020',
 		plaza: { order: 2, tint: '#efd9d6', highlights: ['折页开屏', '长辈署名', '相册 12 张', '回执'] }
+	},
+	{
+		id: 'watercolor',
+		name: '水彩花园',
+		description: '轻触晕开一场花事，粉紫水彩花束与蝴蝶，温柔浪漫',
+		component: Watercolor,
+		fields: [...COMMON, 'city', 'receptionTime', 'coverPhoto'],
+		...rule('watercolor'),
+		galleryMax: 6,
+		themeColor: '#fcf9f5',
+		plaza: { order: 6, tint: '#efe4f0', highlights: ['水彩开花', '背景音乐', '相册 6 张', '回执'] }
+	},
+	{
+		id: 'sweet-envelope',
+		name: '信封甜心',
+		description: '粉色爱心信封开屏，拍立得照片墙，甜甜的新人自邀',
+		component: SweetEnvelope,
+		fields: [...COMMON, 'city', 'receptionTime', 'coverPhoto', 'tagline'],
+		...rule('sweet-envelope'),
+		galleryMax: 6,
+		themeColor: '#fff4f1',
+		plaza: { order: 7, tint: '#f8dfe2', highlights: ['拆信开屏', '背景音乐', '相册 6 张', '回执'] }
+	},
+	{
+		id: 'forest-natural',
+		name: '森系自然',
+		description: '枝叶花环生长开屏，牛皮纸与手写字，林间草坪婚礼',
+		component: ForestNatural,
+		fields: [...COMMON, 'city', 'receptionTime', 'coverPhoto'],
+		...rule('forest-natural'),
+		galleryMax: 6,
+		themeColor: '#f6f0e2',
+		plaza: { order: 8, tint: '#e6dcc4', highlights: ['花环开屏', '背景音乐', '相册 6 张', '回执'] }
 	}
 ];
 

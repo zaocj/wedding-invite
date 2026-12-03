@@ -51,8 +51,59 @@ export const SAMPLE_HOSTS: InvitationData['hosts'] = [
 	{ label: '母亲', name: '周婉清' }
 ];
 
-/** 某个模板的示例数据：父母版用男方父母视角并带署名，其它模板用 SAMPLE */
+/** 水彩花园的示例（原稿 wedding-watercolor-v2.html 的文案） */
+export const SAMPLE_WATERCOLOR: InvitationData = {
+	...SAMPLE,
+	groom: '林屿',
+	bride: '沈栀',
+	date: '2027-05-29T16:00:00+08:00',
+	city: '',
+	venue: '花间庭 · 玻璃花房',
+	address: '栀子路 5 号',
+	seal: '',
+	lunar: '',
+	receptionTime: '',
+	gallery: ['初遇', '相知', '同行', '旅途', '求婚', '此刻'].map((caption) => ({ url: '', caption })),
+	schedule: [
+		{ time: '16:00', title: '宾客入场', note: '花茶与迎宾小点' },
+		{ time: '16:40', title: '婚礼仪式', note: '在花拱门下交换誓言' },
+		{ time: '17:30', title: '花园晚宴', note: '长桌、烛光与祝福' },
+		{ time: '19:30', title: '夜色派对', note: '音乐与花瓣雨' }
+	]
+};
+
+/** 信封甜心的示例（原稿「子墨 & 念安」，人和地点同 SAMPLE） */
+export const SAMPLE_SWEET: InvitationData = {
+	...SAMPLE,
+	gallery: ['他', '她', '一起散步', '靠近一点', '走向你', '我们'].map((caption) => ({ url: '', caption }))
+};
+
+/** 森系自然的示例（原稿「森系自然 · 婚礼请柬.html」的文案） */
+export const SAMPLE_FOREST: InvitationData = {
+	...SAMPLE,
+	groom: '顾言',
+	bride: '宋禾',
+	date: '2027-10-16T15:00:00+08:00',
+	city: '',
+	venue: '松间庄园 · 林中草坪',
+	address: '云杉路 6 号',
+	seal: '',
+	lunar: '',
+	receptionTime: '',
+	gallery: ['初遇', '相知', '同居', '旅途', '求婚', '此刻'].map((caption) => ({ url: '', caption })),
+	schedule: [
+		{ time: '15:00', title: '宾客签到', note: '花草茶与手作伴手礼' },
+		{ time: '15:40', title: '草坪仪式', note: '在树影下，说出我愿意' },
+		{ time: '17:00', title: '长桌晚宴', note: '一起吃一顿慢慢的饭' },
+		{ time: '19:30', title: '篝火夜谈', note: '星空、吉他与祝福' }
+	]
+};
+
+/** 某个模板的示例数据：父母版用男方父母视角并带署名；水彩、信封甜心、森系用各自原稿的文案；其它模板用 SAMPLE */
 export function sampleFor(templateId: string): InvitationData {
 	if (templateId === 'parents-classic') return { ...SAMPLE, audience: 'groom-parents', hosts: SAMPLE_HOSTS };
+	if (templateId === 'watercolor') return SAMPLE_WATERCOLOR;
+	if (templateId === 'sweet-envelope') return SAMPLE_SWEET;
+	if (templateId === 'forest-natural') return SAMPLE_FOREST;
 	return SAMPLE;
 }

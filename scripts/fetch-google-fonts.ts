@@ -39,6 +39,14 @@ const FONTS: FontSpec[] = [
 		url: 'https://fonts.googleapis.com/css2?family=Caveat:wght@500..700&display=swap'
 	},
 	{
+		slug: 'pinyon-script',
+		url: 'https://fonts.googleapis.com/css2?family=Pinyon+Script&display=swap'
+	},
+	{
+		slug: 'zcool-kuaile',
+		url: 'https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap'
+	},
+	{
 		slug: 'cormorant-garamond',
 		url: 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap'
 	}

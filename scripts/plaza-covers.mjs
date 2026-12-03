@@ -12,6 +12,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 const BASE = process.env.PLAZA_BASE || 'http://localhost:5173';
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PORT = 9335;
+// 开屏没点开前几乎是空白的模板：先点一下，截「开花」后的画面
+const TAP_FIRST = new Set(['watercolor']);
 
 // 不 import registry.ts（它引用 .svelte）：从源码里读出模板 id
 const ids =
@@ -56,6 +58,10 @@ try {
 	for (const id of ids) {
 		await send('Page.navigate', { url: `${BASE}/templates/${id}` });
 		await sleep(3000); // 等字体和开屏动画
+		if (TAP_FIRST.has(id)) {
+			await send('Runtime.evaluate', { expression: "document.querySelector('[data-cover]').click()" });
+			await sleep(4200);
+		}
 		const shot = await send('Page.captureScreenshot', { format: 'webp', quality: 80 });
 		if (!shot.result) throw new Error(`截图失败：${id} ${JSON.stringify(shot.error)}`);
 		const buf = Buffer.from(shot.result.data, 'base64');

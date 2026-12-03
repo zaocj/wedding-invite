@@ -744,7 +744,7 @@
 		background: #d99a98;
 		opacity: 0.9;
 		pointer-events: none;
-		animation: -global-garden-fall var(--t) linear forwards;
+		animation: garden-fall var(--t) linear forwards;
 	}
 	@keyframes -global-garden-fall {
 		to {

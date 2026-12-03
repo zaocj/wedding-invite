@@ -74,7 +74,9 @@ export type FontSlug =
 	| 'ma-shan-zheng'
 	| 'long-cang'
 	| 'caveat'
-	| 'cormorant-garamond';
+	| 'cormorant-garamond'
+	| 'pinyon-script'
+	| 'zcool-kuaile';
 
 /**
  * 字体切片 CSS 网址列表。

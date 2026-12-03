@@ -17,12 +17,12 @@ import { createDb } from '../src/lib/server/db/client';
 import { invitations, users } from '../src/lib/server/db/schema';
 import type { InvitationData } from '../src/lib/templates/types';
 import { validateInvitation } from '../src/lib/templates/rules';
-import { SAMPLE, SAMPLE_HOSTS, STORY } from '../src/lib/templates/samples';
+import { SAMPLE, SAMPLE_HOSTS, STORY, sampleFor } from '../src/lib/templates/samples';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 
 // 不直接 import registry.ts（它引用了 .svelte 文件，tsx 跑不了），新增模板时同步这里
-const templates = ['polaroid', 'envelope', 'garden-light', 'couple-classic', 'parents-classic'];
+const templates = ['polaroid', 'envelope', 'garden-light', 'couple-classic', 'parents-classic', 'watercolor', 'sweet-envelope', 'forest-natural'];
 
 const { db, sqlite } = createDb();
 
@@ -34,7 +34,7 @@ const story = STORY;
 
 /** 每个 slug 用哪个模板、在 sample 基础上改哪些字段 */
 const demos: { slug: string; templateId: string; data: InvitationData }[] = [
-	...templates.map((templateId) => ({ slug: `demo-${templateId}`, templateId, data: sample })),
+	...templates.map((templateId) => ({ slug: `demo-${templateId}`, templateId, data: sampleFor(templateId) })),
 	{
 		slug: 'demo-parents-classic',
 		templateId: 'parents-classic',

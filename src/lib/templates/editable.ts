@@ -133,7 +133,12 @@ export function applyEdits(templateId: string, prev: InvitationData, input: unkn
 		out.schedule = src.schedule
 			.slice(0, 12)
 			.filter(isObj)
-			.map((x): ScheduleItem => ({ time: str(x.time, 5) ?? '', title: str(x.title, 30) ?? '' }));
+			.map((x): ScheduleItem => {
+				const item: ScheduleItem = { time: str(x.time, 5) ?? '', title: str(x.title, 30) ?? '' };
+				const note = str(x.note, 40);
+				if (note?.trim()) item.note = note;
+				return item;
+			});
 	}
 	if (Array.isArray(src.hosts)) {
 		out.hosts = src.hosts

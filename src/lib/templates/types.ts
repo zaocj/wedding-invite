@@ -113,6 +113,8 @@ export function albumOptions(a: AlbumConfig | undefined, templateMax: number): A
 export interface ScheduleItem {
 	time: string; // '16:30'
 	title: string; // '迎宾签到'
+	/** 这一项下面的小字说明，如 '花茶与迎宾小点'（水彩花园、森系自然、信封甜心会显示） */
+	note?: string;
 }
 
 /** 谁发出的请帖：新人自己，或男方/女方父母（父母版模板用） */
@@ -147,7 +149,7 @@ export interface InvitationData {
 	coverPhoto?: string;
 	/** 结尾照片 */
 	endPhoto?: string;
-	/** 照片墙。拍立得用前 6 张，信封用前 4 张，花园用前 6 张，中式红用前 12 张 */
+	/** 照片墙。拍立得用前 6 张，信封用前 4 张，花园用前 6 张，中式红用前 12 张，水彩 / 信封甜心 / 森系用前 6 张 */
 	gallery: Photo[];
 	/** 照片墙交互样式和参数（轮播 / 时间轴故事 / 卡片堆叠 / 滚动视差），不填 = 模板原来的轮播 */
 	album?: AlbumConfig;
