@@ -35,6 +35,8 @@ export const invitations = sqliteTable(
 			.notNull()
 			.default('draft'),
 		paidAt: integer('paid_at', { mode: 'timestamp' }),
+		/** 回执查看页 /admin/<adminKey> 的密钥，32 位随机串；为空 = 还没生成链接。生成 / 重置见 scripts/rsvp-link.js */
+		adminKey: text('admin_key').unique(),
 		createdAt: createdAt(),
 		updatedAt: updatedAt()
 	},

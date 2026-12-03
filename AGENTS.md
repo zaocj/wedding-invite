@@ -35,9 +35,10 @@ src/lib/server/cos.ts   COS 客户端（cos-nodejs-sdk-v5）+ 预签名上传 pr
 src/routes/api/upload-url/  申请上传地址（登录做好前只在 dev 开放）
 src/routes/[slug]/      请帖页（SSR，csr=false）
 src/routes/api/rsvp/    出席回执
+src/routes/admin/[key]/ 回执查看页（一份请帖一个链接，只读）；纯函数在 src/lib/rsvp-view.ts
 src/lib/scripts/        请帖页用的原生 JS（invite.js 公共 + 每个模板一个开屏脚本，通过 `?url&no-inline` 引入，构建期自动带内容 hash）
 drizzle/                迁移 SQL（drizzle-kit 生成，要提交到 git）
-scripts/                migrate.js（纯 JS，服务器可直接跑）、seed.ts（本地测试数据）、import-invitation.ts（导入真实请帖 JSON）、fetch-google-fonts.ts（拉取字体切片）；均会自动读取 `.env`
+scripts/                migrate.js（纯 JS，服务器可直接跑）、seed.ts（本地测试数据）、import-invitation.ts（导入真实请帖 JSON）、fetch-google-fonts.ts（拉取字体切片）；rsvp-link.js（生成 / 重置回执查看链接，纯 JS）；均会自动读取 `.env`
 src/lib/media.ts        COS 对象键 → 网址（mediaUrl / withMedia / fontCssUrls），依赖 $env，脚本里不能 import
 src/lib/site.ts         站点级公开配置（`PUBLIC_SITE_URL` 正式网址、`PUBLIC_ICP_NUMBER` 备案号），依赖 $env，脚本里不能 import
 src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitter / canonical / theme-color），所有模板共用，由 routes/[slug] 渲染
@@ -108,7 +109,7 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
 - 微信手机端：堆叠只接管横向拖动，竖向滑动照常滚动页面；视差只更新屏幕附近的图片、只改 `transform`；`prefers-reduced-motion` 时都关闭动画。
 
 ## 数据库
-- 表：`users`、`invitations`（id, userId, slug, templateId, data JSON, status draft/published, paidAt, createdAt, updatedAt）、`rsvps`（invitationId, name, attending, guests, message, createdAt）
+- 表：`users`、`invitations`（id, userId, slug, templateId, data JSON, status draft/published, paidAt, adminKey, createdAt, updatedAt）、`rsvps`（invitationId, name, attending, guests, message, createdAt）
 - id 用 `crypto.randomUUID()`；时间存 Unix 秒。
 - 连接时开 `journal_mode=WAL`、`synchronous=NORMAL`、`foreign_keys=ON`、`busy_timeout=5000`（见 `client.ts`）。
 - 改表流程：改 `schema.ts` → `npm run db:generate` → 检查 `drizzle/` 里新 SQL → `npm run db:migrate`。不要用 `drizzle-kit push`。
@@ -155,6 +156,14 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
   - 签名 10 分钟有效，每个文件单独申请一次，不要复用 `url`。要显示进度就把第 2 步换成 `XMLHttpRequest`（`upload.onprogress`），请求方法和请求头不变。
 - 旧项目（min-shining-star）留下的 `myphotos/`、`usersphotos/<slug>/`、`auido/`（拼写就是这样）原样保留不挪，导入旧数据时直接引用这些对象键；新上传的一律走 `inv/<请帖id>/`。
 - 环境变量见 `docs/ENV.md`。
+
+## 回执查看页 `/admin/<adminKey>`
+- **一份请帖一个链接，只显示这一份的回执，不同请帖（新人版 / 男方父母版 / 女方父母版）不合并。**
+- 密钥存 `invitations.admin_key`（32 位随机串，唯一）。不用登录，有链接就能看，所以链接只发给新人和对应的父母。
+- 生成 / 查看 / 重置：`npm run rsvp:link`（列出全部）、`npm run rsvp:link -- <slug>`（没有就生成）、`npm run rsvp:link -- <slug> --rotate`（换新，旧链接立刻失效）。线上见 docs/DEPLOY.md。
+- 页面：预计到场人数（出席回执的人数之和）、按每桌 10 人估桌数、出席 / 不出席 / 回复份数；名单可搜索、按出席 / 不出席 / 有留言筛选，相似名字（如「张三」和「张三一家」）标「可能重复」；祝福标签页；「复制表格」（制表符分隔，粘贴到 Excel 自动分列，微信里也能用）和「下载 CSV」（微信内置浏览器不能下载，会提示）。
+- 响应头 `Cache-Control: private, no-store`、`X-Robots-Tag: noindex`、`Referrer-Policy: no-referrer`。CDN 不能缓存 `/admin*`。
+- 只读：删回执、改回执直接改数据库。
 
 ## slug
 小写字母/数字/`-`，2–40 位。保留词见 `src/lib/server/slug.ts`（editor、api、admin、login 等），新增顶级路由时要同步加进去。

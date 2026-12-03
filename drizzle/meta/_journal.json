@@ -15,6 +15,13 @@
       "when": 1796139950265,
       "tag": "0001_puzzling_trish_tilby",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796278884189,
+      "tag": "0002_rsvp_admin_key",
+      "breakpoints": true
     }
   ]
 }

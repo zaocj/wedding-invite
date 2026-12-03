@@ -86,6 +86,15 @@ ssh ubuntu@124.222.10.61 'sudo nginx -t && sudo systemctl reload nginx'
   - 手动备份一次：`cd /srv/wedding-invite && sudo docker compose exec -T app node scripts/backup-db.js`。
   - 改了 `.env` 里的备份变量后要重建容器（`sudo docker compose up -d --force-recreate`），`exec` 才能读到新值。
   - 恢复：在 COS 控制台下载 `.db.gz`，`gunzip` 后按下面「从备份恢复」替换。
+- **回执查看链接**（每份请帖一个，见 AGENTS.md「回执查看页」）：
+  ```bash
+  ssh ubuntu@124.222.10.61
+  cd /srv/wedding-invite
+  sudo docker compose exec -T app node scripts/rsvp-link.js                    # 列出所有请帖、回执数和已有链接
+  sudo docker compose exec -T app node scripts/rsvp-link.js <slug>             # 生成（已有就直接打印）
+  sudo docker compose exec -T app node scripts/rsvp-link.js <slug> --rotate    # 链接泄露时换新，旧链接立刻失效
+  ```
+  链接存在线上库里，本地库生成的链接在线上无效。
 
 ## 6. 排查
 
