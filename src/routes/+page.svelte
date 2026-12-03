@@ -10,8 +10,8 @@
 	const fontLinks = fontCssUrls(['noto-serif-sc']);
 	const FILTERS = [
 		{ id: 'all', label: '全部', href: '/' },
-		{ id: 'couple', label: '新人发', href: '/?for=couple#list' },
-		{ id: 'parents', label: '父母发', href: '/?for=parents#list' }
+		{ id: 'couple', label: '新人发', href: '/?for=couple' },
+		{ id: 'parents', label: '父母发', href: '/?for=parents' }
 	] as const;
 	const STEPS = [
 		{ n: '01', title: '挑一套模板', text: '先看完整效果，开屏、音乐、相册都能点。' },
@@ -44,7 +44,7 @@
 			<p class="lead">每套模板都能先打开看完整效果。填好名字、日期和照片，生成专属链接，发到微信里，亲友点开就能看、能回执。</p>
 			<nav class="filters" aria-label="按发帖人筛选">
 				{#each FILTERS as f (f.id)}
-					<a class={['chip', data.filter === f.id && 'on']} href={f.href} aria-current={data.filter === f.id ? 'page' : undefined}>
+					<a class={['chip', data.filter === f.id && 'on']} href={f.href} data-sveltekit-noscroll data-sveltekit-keepfocus data-sveltekit-replacestate aria-current={data.filter === f.id ? 'page' : undefined}>
 						{f.label} {data.counts[f.id]}
 					</a>
 				{/each}

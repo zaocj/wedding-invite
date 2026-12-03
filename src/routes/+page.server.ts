@@ -3,7 +3,7 @@ import { viewerOf } from '$lib/server/auth';
 import type { PageServerLoad } from './$types';
 
 /**
- * 首页 = 模板广场。筛选用链接参数 ?for=couple|parents，链接能直接分享。模板顺序、封面、标签都在 registry.ts 的 plaza 字段里。
+ * 首页 = 模板广场。筛选用链接参数 ?for=couple|parents，链接能直接分享。切换筛选时页面不滚动（链接上带 data-sveltekit-noscroll）。模板顺序、封面、标签都在 registry.ts 的 plaza 字段里。
  * 顶栏（SiteHeader）按登录状态显示姓名和用户菜单，所以要开 CSR，响应也只能 private（不能让 CDN 把某个人的顶栏缓存给所有人）。
  */
 
