@@ -1,19 +1,40 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import PaperPage from '$lib/ui/PaperPage.svelte';
+	import InviteMenu from './InviteMenu.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	let copied = $state<string | null>(null);
+	// 底部的小提示（复制成功、删除成功）
+	let toast = $state('');
+	let toastTimer: ReturnType<typeof setTimeout>;
+	function say(msg: string) {
+		toast = msg;
+		clearTimeout(toastTimer);
+		toastTimer = setTimeout(() => (toast = ''), 2000);
+	}
+
 	async function copy(path: string) {
 		const url = location.origin + path;
 		try {
 			await navigator.clipboard.writeText(url);
-			copied = path;
-			setTimeout(() => (copied = copied === path ? null : copied), 1600);
+			say('邀请链接已复制');
 		} catch {
 			prompt('复制下面的链接：', url);
 		}
+	}
+
+	// ---------- 删除确认 ----------
+	type Item = (typeof data.list)[number];
+	let dialog = $state<HTMLDialogElement>();
+	let target = $state<Item | null>(null);
+	let deleting = $state(false);
+	let delErr = $state('');
+	function askDelete(inv: Item) {
+		target = inv;
+		delErr = '';
+		dialog?.showModal();
 	}
 
 	const fmt = (t: number) => {
@@ -46,7 +67,10 @@
 		<ul class="grid">
 			{#each data.list as inv (inv.id)}
 				<li class="card">
-					<a class="cover" href={inv.editUrl ?? inv.previewUrl ?? '#'} aria-label="打开「{inv.title}」">
+					<div class="more">
+						<InviteMenu id={inv.id} title={inv.title} publicPath={inv.publicPath} onCopy={copy} onDelete={() => askDelete(inv)} />
+					</div>
+					<a class="cover" href={inv.previewUrl ?? '#'} target="_blank" rel="noopener" aria-label="预览「{inv.title}」">
 						<img src="/plaza/{inv.templateId}.webp" alt="" loading="lazy" />
 						<span class={['badge', inv.published && 'pub']}>{inv.published ? '已发布' : '草稿'}</span>
 					</a>
@@ -54,15 +78,9 @@
 						<h2>{inv.title}</h2>
 						<p class="meta">{inv.templateName}{inv.date ? ` · ${inv.date}` : ''}{inv.venue ? ` · ${inv.venue}` : ''}</p>
 						<p class="time">最后修改 {fmt(inv.updatedAt)}</p>
-						<div class="acts">
-							{#if inv.editUrl}<a class="btn solid sm" href={inv.editUrl}>继续编辑</a>{/if}
-							{#if inv.previewUrl}<a class="btn line sm" href={inv.previewUrl} target="_blank" rel="noopener">预览</a>{/if}
-							{#if inv.rsvpUrl}<a class="btn line sm" href={inv.rsvpUrl}>看回执</a>{/if}
-						</div>
-						{#if inv.publicPath}
-							<div class="link">
-								<code>{inv.publicPath}</code>
-								<button type="button" onclick={() => copy(inv.publicPath!)}>{copied === inv.publicPath ? '已复制' : '复制请帖链接'}</button>
+						{#if inv.previewUrl}
+							<div class="acts">
+								<a class="btn line sm" href={inv.previewUrl} target="_blank" rel="noopener">预览</a>
 							</div>
 						{/if}
 					</div>
@@ -71,6 +89,41 @@
 		</ul>
 	{/if}
 </PaperPage>
+
+<dialog bind:this={dialog} aria-labelledby="del-title" onclose={() => (target = null)}>
+	{#if target}
+		<form
+			class="dlg"
+			method="POST"
+			action="?/delete"
+			use:enhance={() => {
+				deleting = true;
+				delErr = '';
+				return async ({ result, update }) => {
+					deleting = false;
+					if (result.type === 'success') {
+						dialog?.close();
+						say('已删除');
+						await update();
+					} else {
+						delErr = result.type === 'failure' ? String(result.data?.message ?? '删除失败') : '删除失败，请刷新后再试';
+					}
+				};
+			}}
+		>
+			<input type="hidden" name="id" value={target.id} />
+			<h3 id="del-title">删除「{target.title}」？</h3>
+			<p>删除后无法恢复，{target.published ? '已经发出去的邀请链接会打不开，' : ''}收到的回执也会一起删掉。</p>
+			{#if delErr}<p class="err" role="alert">{delErr}</p>{/if}
+			<div class="dlg-acts">
+				<button type="button" class="btn line sm" onclick={() => dialog?.close()}>取消</button>
+				<button type="submit" class="btn danger sm" disabled={deleting}>{deleting ? '删除中…' : '删除'}</button>
+			</div>
+		</form>
+	{/if}
+</dialog>
+
+{#if toast}<div class="toast" role="status">{toast}</div>{/if}
 
 <style>
 	.head {
@@ -136,6 +189,7 @@
 		list-style: none;
 	}
 	.card {
+		position: relative;
 		display: flex;
 		gap: 18px;
 		padding: 18px;
@@ -203,27 +257,76 @@
 		margin-top: auto;
 		padding-top: 14px;
 	}
-	.link {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		margin-top: 10px;
-		font-size: 12px;
+	.more {
+		position: absolute;
+		top: 10px;
+		right: 10px;
 	}
-	.link code {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		color: var(--muted);
+	h2 {
+		padding-right: 30px;
 	}
-	.link button {
-		flex: none;
+	button.btn {
+		font: inherit;
+		font-size: 13px;
+		cursor: pointer;
+	}
+	.btn.danger {
+		border-color: #c0392b;
+		background: #c0392b;
+		color: #fff;
+	}
+	.btn:disabled {
+		opacity: 0.6;
+		cursor: default;
+	}
+	dialog {
+		width: min(400px, calc(100vw - 32px));
 		padding: 0;
 		border: 0;
-		background: none;
-		color: var(--accent);
-		font: inherit;
-		cursor: pointer;
+		border-radius: 16px;
+		box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+		color: var(--ink);
+	}
+	dialog::backdrop {
+		background: rgba(20, 16, 12, 0.45);
+	}
+	.dlg {
+		display: grid;
+		gap: 12px;
+		padding: 24px;
+	}
+	.dlg h3 {
+		margin: 0;
+		padding: 0;
+		font-size: 18px;
+		overflow-wrap: anywhere;
+	}
+	.dlg p {
+		margin: 0;
+		color: var(--body);
+		font-size: 14px;
+		line-height: 1.7;
+	}
+	.dlg .err {
+		color: #c0392b;
+	}
+	.dlg-acts {
+		display: flex;
+		justify-content: flex-end;
+		gap: 8px;
+		margin-top: 8px;
+	}
+	.toast {
+		position: fixed;
+		left: 50%;
+		bottom: 32px;
+		z-index: 60;
+		transform: translateX(-50%);
+		padding: 10px 18px;
+		border-radius: 999px;
+		background: rgba(31, 27, 23, 0.9);
+		color: #fff;
+		font-size: 14px;
 	}
 	@media (max-width: 640px) {
 		h1 {

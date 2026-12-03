@@ -28,6 +28,7 @@ src/lib/templates/      每个模板 = 一个 Svelte 组件，代表整张请帖
   rules.ts              每个模板支持的发帖视角（audiences）和必填字段 + 发布前校验 validateInvitation()（不依赖 .svelte，脚本也能用）
   Polaroid.svelte  Envelope.svelte  GardenLight.svelte
   CoupleClassic.svelte  ParentsClassic.svelte   中式红新人版 / 父母版（迁移自 ../min-shining-star）
+  Watercolor.svelte  SweetEnvelope.svelte  ForestNatural.svelte   水彩花园 / 信封甜心 / 森系自然（jack 给的静态 HTML 原稿移植；插画在 watercolor-art.ts / sweet-art.ts / forest-art.ts 里服务端生成）
   icons.ts              模板共用的线性图标
   Album.svelte          相册的新样式（时间轴故事 / 卡片堆叠 / 滚动视差 / 瀑布流 / 胶片条），所有模板共用；轮播仍由各模板自己画
 src/lib/server/db/      schema.ts（三张表）、client.ts（建连接+pragma）、index.ts（应用内单例）
@@ -62,7 +63,9 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
 - 模板根元素是 `<div class="root">`，原稿里 `:root` / `body` 上的样式放到 `.root` 上，避免在编辑器里污染页面。
 - **JS 运行时才加上的 class**（`in`、`go`、`open`、`shown`、`lock`、`on`、`has`…）在 CSS 里必须写 `:global(...)`，
   例如 `.rv:global(.in)`、`#cv:global(.go) .bk`、`:global(body.shown) .mb:global(.has)`，否则 Svelte 会把选择器当成没用到而删掉。
-  JS 动态创建的元素（如花瓣 `.pt`）样式和 keyframes 都要全局：`:global(.pt)`、`@keyframes -global-xxx`。
+  JS 动态创建的元素（如花瓣 `.pt`）样式和 keyframes 都要全局：`:global(.pt)`、`@keyframes -global-xxx`。**引用时不带前缀**：`animation: xxx 1s`（写成 `animation: -global-xxx` 浏览器找不到关键帧，动画不会动）。
+  `{@html}` 输出的插画里的 class 也要全局，并加模板前缀（如 `.wc-pp`、`.fn-lf`），否则会被别的模板的同名全局样式影响（打包后所有模板的 CSS 在一起）。
+- **电脑端限宽**（jack 2026-12-03）：每个模板末尾有 `@media (min-width: 560px)` 一段，正文和开屏（fixed 的 `[data-cover]`）都收成 480px 一列居中（`left:0;right:0;max-width:480px;margin:0 auto`），`.root` 换稍深的两边底色；不做宽屏专用布局。开屏和正文里按 `vw` 算的尺寸要在这段里换成 480px 时的值。新模板照做。
 - 照片用 `<img loading="lazy">`（首屏图 eager），空 URL 显示占位渐变 + "PHOTO"。
 - 新增模板：写组件 → 在 `rules.ts` 写视角和必填字段 → 在 `registry.ts` 登记 → 需要 JS 的话在 `src/lib/scripts/<id>.js` 写开屏脚本（顶部加 `// @ts-nocheck`，模板里用 `?url&no-inline` 引入）→ `scripts/seed.ts` 的模板列表加上 id → registry 里填 `plaza` → `npm run dev` 后跑 `node scripts/plaza-covers.mjs <id>` 生成模板广场封面 `static/plaza/<id>.webp` 并提交。
 - 新增数据字段：在 `types.ts` 里加成可选字段，并在 `normalize()` 给默认值，不需要数据库迁移。
@@ -202,6 +205,7 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
 - 每个用户有数字 `users.uid`（从 100001 递增，`nextUid()` 分配，迁移 0005 给老用户补号），对外展示用 uid；`username` 只是登录用的账号。姓名存 `users.nickname`（注册时默认等于账号），用户菜单「编辑资料」里改（`PATCH /api/me {name}`，1–20 字）。
 - 全站顶栏 `$lib/ui/SiteHeader.svelte`（sticky）：模板广场、登录后的「我的请帖」、没登录「登录 / 注册」/ 登录后头像 + 姓名的用户菜单 `UserMenu.svelte`。页面 load 返回 `viewer: viewerOf(locals.user)` 传进去；用它的页面要开 CSR、不能被 CDN 公共缓存。
 - 把旧请帖（脚本导入的、种子用户的）转给某个账号：`node scripts/assign-owner.js <账号> <slug|id> [--editable]`（线上在容器里跑，见 docs/DEPLOY.md 的写法）；`--editable` 顺便生成编辑页地址，已发布的请帖在编辑器里改动会直接生效。
+- 「我的请帖」`/me`：卡片上只有「预览」，其余在右上角「⋯」菜单（`src/routes/me/InviteMenu.svelte`）：编辑（`?/edit`，没有 editKey 当场生成）、复制邀请链接（已发布才能复制）、查看回执（`?/rsvp`，没有 adminKey 当场生成）、删除（`?/delete`，**真删除**数据库行，回执随外键 cascade 一起删；COS 上的照片音乐不删，可能和别的请帖共用）。所有动作都校验请帖属于当前账号，不是就 404。
 - 还没做：找回密码、改密码、手机号 / 微信登录。
 
 ## slug
