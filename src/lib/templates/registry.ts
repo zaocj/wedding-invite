@@ -25,6 +25,8 @@ export interface TemplateDef {
 	galleryMax: number;
 	/** 浏览器地址栏颜色（<meta name="theme-color">），取模板主色 */
 	themeColor: string;
+	/** 模板广场（首页）用：排序（小的在前）、卡片底色、卖点标签。封面图是 static/plaza/<id>.webp（scripts/plaza-covers.mjs 生成） */
+	plaza: { order: number; tint: string; highlights: string[] };
 }
 
 const COMMON: FieldKey[] = ['groom', 'bride', 'date', 'venue', 'address', 'music', 'letter', 'schedule', 'gallery'];
@@ -46,7 +48,8 @@ export const templates: TemplateDef[] = [
 		fields: [...COMMON, 'phoneGroom', 'phoneBride', 'coverPhoto', 'endPhoto'],
 		...rule('polaroid'),
 		galleryMax: 6,
-		themeColor: '#f7f0e4'
+		themeColor: '#f7f0e4',
+		plaza: { order: 5, tint: '#efe6d6', highlights: ['手帐开屏', '背景音乐', '相册 6 张', '回执'] }
 	},
 	{
 		id: 'envelope',
@@ -56,7 +59,8 @@ export const templates: TemplateDef[] = [
 		fields: [...COMMON, 'phoneGroom', 'phoneBride', 'seal', 'coverPhoto', 'endPhoto'],
 		...rule('envelope'),
 		galleryMax: 4,
-		themeColor: '#fffbf4'
+		themeColor: '#fffbf4',
+		plaza: { order: 4, tint: '#f1e3d8', highlights: ['蜡封开屏', '背景音乐', '相册 4 张', '回执'] }
 	},
 	{
 		id: 'garden-light',
@@ -66,7 +70,8 @@ export const templates: TemplateDef[] = [
 		fields: [...COMMON, 'city', 'coverPhoto'],
 		...rule('garden-light'),
 		galleryMax: 6,
-		themeColor: '#fcf7ee'
+		themeColor: '#fcf7ee',
+		plaza: { order: 3, tint: '#e3e8dc', highlights: ['花园开门', '背景音乐', '相册 6 张', '回执'] }
 	},
 	{
 		id: 'couple-classic',
@@ -76,7 +81,8 @@ export const templates: TemplateDef[] = [
 		fields: [...CLASSIC, 'groomAvatar', 'brideAvatar', 'tagline'],
 		...rule('couple-classic'),
 		galleryMax: 12,
-		themeColor: '#931434'
+		themeColor: '#931434',
+		plaza: { order: 1, tint: '#f3e4e2', highlights: ['火漆开屏', '背景音乐', '相册 12 张', '地图导航', '回执'] }
 	},
 	{
 		id: 'parents-classic',
@@ -86,7 +92,8 @@ export const templates: TemplateDef[] = [
 		fields: [...CLASSIC, 'audience', 'hosts', 'coverSubtitle'],
 		...rule('parents-classic'),
 		galleryMax: 12,
-		themeColor: '#a51020'
+		themeColor: '#a51020',
+		plaza: { order: 2, tint: '#efd9d6', highlights: ['折页开屏', '长辈署名', '相册 12 张', '回执'] }
 	}
 ];
 

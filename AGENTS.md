@@ -23,7 +23,8 @@
 src/lib/templates/      每个模板 = 一个 Svelte 组件，代表整张请帖页面
   types.ts              InvitationData：所有模板共用的数据结构（= invitations.data）
   format.ts             日期文案、高德导航链接、占位色
-  registry.ts           模板清单：id / 名称 / 组件 / 用到的字段 / 照片数量
+  registry.ts           模板清单：id / 名称 / 组件 / 用到的字段 / 照片数量 / 模板广场信息（plaza：排序、卡片底色、卖点标签）
+  samples.ts            示例请帖数据（模板预览页和 seed.ts 共用）
   rules.ts              每个模板支持的发帖视角（audiences）和必填字段 + 发布前校验 validateInvitation()（不依赖 .svelte，脚本也能用）
   Polaroid.svelte  Envelope.svelte  GardenLight.svelte
   CoupleClassic.svelte  ParentsClassic.svelte   中式红新人版 / 父母版（迁移自 ../min-shining-star）
@@ -33,6 +34,8 @@ src/lib/server/db/      schema.ts（三张表）、client.ts（建连接+pragma�
 src/lib/server/slug.ts  slug 格式和保留词
 src/lib/server/cos.ts   COS 客户端（cos-nodejs-sdk-v5）+ 预签名上传 presignPut()，只在服务端用
 src/routes/api/upload-url/  申请上传地址（登录做好前只在 dev 开放）
+src/routes/+page.*      首页 = 模板广场（csr=false，筛选用 ?for=couple|parents）
+src/routes/templates/[id]/ 模板预览：用 samples.ts 的示例数据渲染整张请帖，不读数据库，回执走演示模式
 src/routes/[slug]/      请帖页（SSR，csr=false）
 src/routes/api/rsvp/    出席回执
 src/routes/admin/[key]/ 回执查看页（一份请帖一个链接，只读）；纯函数在 src/lib/rsvp-view.ts
@@ -53,7 +56,7 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
   例如 `.rv:global(.in)`、`#cv:global(.go) .bk`、`:global(body.shown) .mb:global(.has)`，否则 Svelte 会把选择器当成没用到而删掉。
   JS 动态创建的元素（如花瓣 `.pt`）样式和 keyframes 都要全局：`:global(.pt)`、`@keyframes -global-xxx`。
 - 照片用 `<img loading="lazy">`（首屏图 eager），空 URL 显示占位渐变 + "PHOTO"。
-- 新增模板：写组件 → 在 `rules.ts` 写视角和必填字段 → 在 `registry.ts` 登记 → 需要 JS 的话在 `src/lib/scripts/<id>.js` 写开屏脚本（顶部加 `// @ts-nocheck`，模板里用 `?url&no-inline` 引入）→ `scripts/seed.ts` 的模板列表加上 id。
+- 新增模板：写组件 → 在 `rules.ts` 写视角和必填字段 → 在 `registry.ts` 登记 → 需要 JS 的话在 `src/lib/scripts/<id>.js` 写开屏脚本（顶部加 `// @ts-nocheck`，模板里用 `?url&no-inline` 引入）→ `scripts/seed.ts` 的模板列表加上 id → registry 里填 `plaza` → `npm run dev` 后跑 `node scripts/plaza-covers.mjs <id>` 生成模板广场封面 `static/plaza/<id>.webp` 并提交。
 - 新增数据字段：在 `types.ts` 里加成可选字段，并在 `normalize()` 给默认值，不需要数据库迁移。
 
 ## 请帖页 `/[slug]`
@@ -65,7 +68,7 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
   - `#mb[data-src]` 音乐按钮；`.rv` 滚动出现
   - `[data-countdown=ISO]` 内的 `[data-cd=d|h|m|s]`、`[data-cd-text]`、`[data-cd-cells]`
   - `[data-copy=文本]` 复制；`[data-pick=字段名]` 单选按钮组
-  - `form[data-rsvp]`：`data-ok`（成功提示元素 id）、`data-ok-yes` / `data-ok-no`（`{name}` 占位）、`data-stamp-delay`
+  - `form[data-rsvp]`（表单里 `invitationId` 为空 = 模板预览页的演示模式，不提交，直接显示成功）：`data-ok`（成功提示元素 id）、`data-ok-yes` / `data-ok-no`（`{name}` 占位）、`data-stamp-delay`
   - `[data-carousel]` 相册轮播：`[data-track]`（scroll-snap 容器）、`[data-prev]` / `[data-next]`、`[data-dot]`、`[data-index]`、`[data-toggle]`、`data-autoplay=毫秒`
   - `[data-stack]` 相册卡片堆叠：`[data-deck]`（`touch-action: pan-y`）、`[data-card]`、`[data-st-prev]` / `[data-st-next]`、`[data-index]`、`[data-replay]`、`data-autoplay=毫秒`、`data-loop`
   - `[data-parallax=强度]` 相册滚动视差：每个 `[data-px]` 随滚动在父元素（外框）里错位移动

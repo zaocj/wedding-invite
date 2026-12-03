@@ -769,7 +769,11 @@
 			sending = true;
 			if (btn) btn.disabled = true;
 
-			fetch(f.action, { method: 'POST', body: fd, headers: { accept: 'application/json' } })
+			// 模板预览页（/templates/<id>）没有请帖 id：演示模式，不提交，直接显示成功
+			var send = fd.get('invitationId')
+				? fetch(f.action, { method: 'POST', body: fd, headers: { accept: 'application/json' } })
+				: Promise.resolve({ ok: true, json: function () { return {}; } });
+			send
 				.then(function (r) {
 					if (r.ok) return r.json();
 					// 4xx（如提交太频繁、回执已满）带有给人看的提示，直接显示；其它当网络问题

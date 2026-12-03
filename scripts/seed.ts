@@ -17,6 +17,7 @@ import { createDb } from '../src/lib/server/db/client';
 import { invitations, users } from '../src/lib/server/db/schema';
 import type { InvitationData } from '../src/lib/templates/types';
 import { validateInvitation } from '../src/lib/templates/rules';
+import { SAMPLE, SAMPLE_HOSTS, STORY } from '../src/lib/templates/samples';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 
@@ -27,46 +28,9 @@ const { db, sqlite } = createDb();
 
 const USER_ID = '00000000-0000-4000-8000-000000000001';
 
-const sample: InvitationData = {
-	groom: '子墨',
-	bride: '念安',
-	date: '2027-05-01T17:18:00+08:00',
-	city: '杭州',
-	venue: '云栖宴会厅',
-	address: '杭州市西湖区龙井路 18 号',
-	phoneGroom: '',
-	phoneBride: '',
-	music: '',
-	seal: 'Z&N',
-	coverPhoto: '',
-	endPhoto: '',
-	gallery: [
-		{ url: '', caption: '初见' },
-		{ url: '', caption: '一起散步' },
-		{ url: '', caption: '靠近一点' },
-		{ url: '', caption: '走向你' },
-		{ url: '', caption: '小默契' },
-		{ url: '', caption: '我们' }
-	],
-	schedule: [
-		{ time: '16:30', title: '迎宾签到' },
-		{ time: '17:18', title: '婚礼仪式' },
-		{ time: '18:00', title: '晚宴开席' },
-		{ time: '19:30', title: '敬酒合影' }
-	],
-	lunar: '农历三月廿五',
-	receptionTime: '16:30'
-};
-
-/** 相册新样式的演示照片：带日期、小标题和较长的说明 */
-const story: InvitationData['gallery'] = [
-	{ url: '', date: '2019.05.20', title: '初见', caption: '图书馆靠窗的位置，你借走了我想看的那本书' },
-	{ url: '', date: '2020.10', title: '一起散步', caption: '沿着西湖走了一整圈，谁也没说累' },
-	{ url: '', date: '2021.02.14', title: '靠近一点', caption: '第一个情人节，手忙脚乱的晚餐' },
-	{ url: '', date: '2023.07', title: '走向你', caption: '异地的第 300 天，终于不用再说再见' },
-	{ url: '', date: '2025.12.24', title: '小默契', caption: '一个眼神就知道对方想吃什么' },
-	{ url: '', date: '2026.10.01', title: '我们', caption: '他单膝跪地，我说了「我愿意」' }
-];
+// 示例数据和模板广场的预览页共用，在 src/lib/templates/samples.ts
+const sample = SAMPLE;
+const story = STORY;
 
 /** 每个 slug 用哪个模板、在 sample 基础上改哪些字段 */
 const demos: { slug: string; templateId: string; data: InvitationData }[] = [
@@ -77,10 +41,7 @@ const demos: { slug: string; templateId: string; data: InvitationData }[] = [
 		data: {
 			...sample,
 			audience: 'groom-parents',
-			hosts: [
-				{ label: '父亲', name: '林建国' },
-				{ label: '母亲', name: '周婉清' }
-			]
+			hosts: SAMPLE_HOSTS
 		}
 	},
 	{
