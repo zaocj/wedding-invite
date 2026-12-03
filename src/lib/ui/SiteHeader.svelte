@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
 	import type { Viewer } from '$lib/viewer';
+	import { fontCssUrls } from '$lib/media';
 	import UserMenu from './UserMenu.svelte';
 
 	interface Props {
@@ -14,7 +15,16 @@
 		current?: 'plaza' | 'me' | null;
 	}
 	let { viewer, current = null }: Props = $props();
+
+	/** 品牌字用思源宋体切片；放在顶栏里加载，每个用顶栏的页面看到的 logo 都一样 */
+	const fontLinks = fontCssUrls(['noto-serif-sc']);
 </script>
+
+<svelte:head>
+	{#each fontLinks as href (href)}
+		<link rel="stylesheet" {href} />
+	{/each}
+</svelte:head>
 
 <header class="site">
 	<div class="bar">

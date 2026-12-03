@@ -1,13 +1,11 @@
 <script lang="ts">
 	import { ICP_URL, icpNumber } from '$lib/site';
-	import { fontCssUrls } from '$lib/media';
 	import SiteHeader from '$lib/ui/SiteHeader.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	const icp = icpNumber();
-	const fontLinks = fontCssUrls(['noto-serif-sc']);
 	const FILTERS = [
 		{ id: 'all', label: '全部', href: '/' },
 		{ id: 'couple', label: '新人发', href: '/?for=couple' },
@@ -30,9 +28,6 @@
 		content="婚礼电子请帖模板：中式红、森系、复古信笺、拍立得手帐。先看完整效果，填好名字日期照片，生成专属链接，发到微信里就能看。"
 	/>
 	<meta name="theme-color" content="#faf8f4" />
-	{#each fontLinks as href (href)}
-		<link rel="stylesheet" {href} />
-	{/each}
 </svelte:head>
 
 <div class="page">
