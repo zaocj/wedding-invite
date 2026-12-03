@@ -13,10 +13,11 @@
 		{ id: 'couple', label: '新人发', href: '/?for=couple' },
 		{ id: 'parents', label: '父母发', href: '/?for=parents' }
 	] as const;
+	/** 三步说明：首屏导语下面一行，只写短标题 */
 	const STEPS = [
-		{ n: '01', title: '挑一套模板', text: '先看完整效果，开屏、音乐、相册都能点。' },
-		{ n: '02', title: '填信息、传照片', text: '名字、日期、酒店、婚纱照，边填边看。' },
-		{ n: '03', title: '发到微信，收回执', text: '生成专属链接，谁来、来几位一目了然。' }
+		{ n: '01', title: '挑模板，先看效果' },
+		{ n: '02', title: '填信息、传照片' },
+		{ n: '03', title: '发微信，收回执' }
 	];
 	/** 首屏右边扇形摆放的三台手机：中间是排第一的模板 */
 	const fan = $derived(data.fan);
@@ -42,6 +43,11 @@
 			<p class="eyebrow">TEMPLATES · 模板广场</p>
 			<h1>挑一张喜帖，<br />告诉大家我们结婚了</h1>
 			<p class="lead">每套模板都能先打开看完整效果。填好名字、日期和照片，生成专属链接，发到微信里，亲友点开就能看、能回执。</p>
+			<ol class="steps" aria-label="怎么做一张喜帖">
+				{#each STEPS as s (s.n)}
+					<li><span class="n">{s.n}</span>{s.title}</li>
+				{/each}
+			</ol>
 			<nav class="filters" aria-label="按发帖人筛选">
 				{#each FILTERS as f (f.id)}
 					<a class={['chip', data.filter === f.id && 'on']} href={f.href} data-sveltekit-noscroll data-sveltekit-keepfocus data-sveltekit-replacestate aria-current={data.filter === f.id ? 'page' : undefined}>
@@ -85,18 +91,6 @@
 			<p>星空、水墨、法式复古</p>
 		</div>
 	</main>
-
-	<section id="how" class="how">
-		<div class="wrap steps">
-			{#each STEPS as s (s.n)}
-				<div class="step">
-					<span class="n">{s.n}</span>
-					<span class="st">{s.title}</span>
-					<span class="sx">{s.text}</span>
-				</div>
-			{/each}
-		</div>
-	</section>
 
 	<footer class="wrap foot">
 		<span>M · 喜帖 · 婚礼电子请帖</span>
@@ -361,35 +355,36 @@
 		color: var(--ink);
 	}
 
-	/* 三步说明 */
-	.how {
-		background: #f1ece4;
-	}
+	/* 三步说明：导语下面一行小字 */
 	.steps {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-		gap: 32px;
-		padding-top: 64px;
-		padding-bottom: 64px;
-	}
-	.step {
 		display: flex;
-		flex-direction: column;
-		gap: 8px;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px 0;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 14px;
+		color: var(--body);
+	}
+	.steps li {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 6px;
+		white-space: nowrap;
+	}
+	.steps li + li::before {
+		content: '';
+		width: 22px;
+		height: 1px;
+		margin: 0 12px;
+		align-self: center;
+		background: var(--line);
 	}
 	.n {
 		font-family: var(--serif);
-		font-size: 32px;
+		font-size: 13px;
 		color: #b9ad9d;
-	}
-	.st {
-		font-size: 18px;
-		font-weight: 600;
-	}
-	.sx {
-		font-size: 14px;
-		line-height: 1.7;
-		color: var(--body);
 	}
 
 	.foot {
@@ -443,10 +438,20 @@
 		.more {
 			min-height: 0;
 		}
+		/* 手机上一行放不下，改成三小列，序号在上 */
 		.steps {
-			padding-top: 40px;
-			padding-bottom: 40px;
-			gap: 24px;
+			display: grid;
+			grid-template-columns: repeat(3, auto);
+			justify-content: start;
+			gap: 0 18px;
+			font-size: 13px;
+		}
+		.steps li {
+			flex-direction: column;
+			gap: 2px;
+		}
+		.steps li + li::before {
+			display: none;
 		}
 		.foot {
 			flex-direction: column;
