@@ -51,7 +51,7 @@ deploy)
 	REL=$(date +%Y%m%d-%H%M%S)
 	echo "→ 上传版本 $REL"
 	# 用 tar 打包上传（macOS 自带的 openrsync 不一定支持 -R）；COPYFILE_DISABLE 防止带上 ._ 文件
-	COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -czf - build package.json package-lock.json drizzle scripts/migrate.js |
+	COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -czf - build package.json package-lock.json drizzle scripts/migrate.js scripts/backup-db.js |
 		remote "mkdir -p $APP/releases/$REL && tar -xzf - -C $APP/releases/$REL"
 	remote "cat > $APP/compose.yaml" < deploy/compose.yaml
 	remote "set -e

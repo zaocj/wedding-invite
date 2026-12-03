@@ -14,7 +14,7 @@
 | 反代 | Nginx 1.28：`/etc/nginx/sites-enabled/wedding-invite` → `127.0.0.1:3000`，HTTP/2 + gzip，**不做页面缓存** |
 | 证书 | 腾讯云免费证书，`/etc/nginx/ssl/<域名>/`，约 2027-02-16 到期，到期前续签替换文件后 `reload` |
 | 数据库 | `/var/lib/wedding-invite/app.db`（SQLite，容器里是 `/data/app.db`） |
-| 旧站 | 以前的 Astro 版本：容器 `shining-star-app-1`（4321 端口）、`/srv/shining-star`、`/var/lib/invitation`。已不对外，暂时保留做回退，确认不用后再停掉删除 |
+| 旧站 | 以前的 Astro 版本。2026-12-03 已停用：容器 `shining-star-app-1` 已停止（不自动重启），`/srv/shining-star` 里的私钥、证书、旧 COS 密钥和 tar 包已删；剩下配置、`invitations.json`、`backups/`、`/var/lib/invitation` 和 Docker 镜像还在 |
 
 ## 2. 日常发布
 
@@ -79,7 +79,13 @@ ssh ubuntu@124.222.10.61 'sudo nginx -t && sudo systemctl reload nginx'
   ssh ubuntu@124.222.10.61 'sqlite3 /var/lib/wedding-invite/app.db ".backup /tmp/app-prod.db"' && scp ubuntu@124.222.10.61:/tmp/app-prod.db data/app-prod.db
   ```
 - 从备份恢复：先停容器，再用备份文件覆盖 `app.db`（同时删掉 `app.db-wal`、`app.db-shm`），再启动。
-- 每天备份到 COS 还没做（计划：私有桶 `backups/db/`、保留 30 天、只写子账号）。
+- **每天自动备份到 COS**（2026-12-03 起）：
+  - 服务器 `/etc/cron.d/wedding-invite-backup` 每天北京时间 04:00 在容器里跑 `node scripts/backup-db.js`，日志在 `/var/log/wedding-invite-backup.log`。
+  - 脚本做在线备份（不停站）→ 完整性校验 → gzip → 上传到私有桶 `wedding-backup-1496496529`（ap-guangzhou）的 `backups/db/app-<北京时间>.db.gz`；服务器 `/var/lib/wedding-invite/backups/daily-*.db.gz` 也留最近 7 份。
+  - 桶的生命周期规则：`backups/db/` 30 天后删除。用的是单独的 CAM 子账号密钥（`BACKUP_COS_SECRET_ID` / `BACKUP_COS_SECRET_KEY`，在服务器 `.env`），只有 `backups/db/*` 的 `PutObject` 权限，不能读也不能删，所以脚本没法列出或清理桶里的旧备份。
+  - 手动备份一次：`cd /srv/wedding-invite && sudo docker compose exec -T app node scripts/backup-db.js`。
+  - 改了 `.env` 里的备份变量后要重建容器（`sudo docker compose up -d --force-recreate`），`exec` 才能读到新值。
+  - 恢复：在 COS 控制台下载 `.db.gz`，`gunzip` 后按下面「从备份恢复」替换。
 
 ## 6. 排查
 
@@ -129,4 +135,4 @@ sudo nginx -t && sudo systemctl reload nginx
 # 再切到新站：反过来操作
 ```
 
-旧站停用并删除之后，这一节就没用了，届时删掉。
+旧站容器已停止，切回前先 `sudo docker start shining-star-app-1`。旧站彻底删除后，这一节就没用了，届时删掉。

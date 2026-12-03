@@ -200,5 +200,5 @@ npm run db:studio    # 可视化查看数据库
 - 不要提交 `data/*.db`、`data/fonts/`、`.env`。
 
 ## 还没做（以后再做）
-登录、支付、微信 JS-SDK 分享卡片、CDN 回源、数据库每天备份到 COS、编辑器 `/editor/[id]`、上传接口的登录校验（`/api/upload-url` 已写好，生产环境暂时返回 403）、发布与 CDN 刷新、后台 `/admin/[id]`。
+登录、支付、微信 JS-SDK 分享卡片、CDN 回源、编辑器 `/editor/[id]`、上传接口的登录校验（`/api/upload-url` 已写好，生产环境暂时返回 403）、发布与 CDN 刷新、后台 `/admin/[id]`。
 字体已改为自托管 COS 切片（`fonts/<slug>.css` + `unicode-range` 按需加载），注意 COS / CDN 需返回 `Access-Control-Allow-Origin` 响应头，否则浏览器会拦截跨域 `.woff2`。
