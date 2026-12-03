@@ -80,7 +80,10 @@
 				<p class="tags">{t.highlights.join(' · ')}</p>
 				<div class="actions">
 					<a class="btn line" href="/templates/{t.id}">先看效果</a>
-					<span class="btn soon" aria-disabled="true">用这套做请帖 · 即将开放</span>
+					<form class="use" method="POST" action="/edit/new">
+						<input type="hidden" name="templateId" value={t.id} />
+						<button class="btn solid" type="submit">用这套做请帖</button>
+					</form>
 				</div>
 			</article>
 		{/each}
@@ -364,11 +367,22 @@
 		background: var(--ink);
 		color: #fff;
 	}
-	.btn.soon {
-		background: #e9e3da;
-		color: var(--muted);
-		font-size: 13px;
-		cursor: default;
+	.use {
+		flex: 1;
+		display: flex;
+		margin: 0;
+	}
+	.btn.solid {
+		width: 100%;
+		border: 1px solid var(--ink);
+		background: var(--ink);
+		color: #fff;
+		font: inherit;
+		font-size: 14px;
+		cursor: pointer;
+	}
+	.btn.solid:hover {
+		background: #000;
 	}
 	.more {
 		display: flex;

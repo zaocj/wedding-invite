@@ -137,6 +137,8 @@ export interface InvitationData {
 	phoneBride?: string;
 	/** 背景音乐的 COS 对象键。媒体字段都存对象键，渲染时用 $lib/media 的 withMedia() 换成网址 */
 	music?: string;
+	/** 自己上传的背景音乐的歌名（编辑器显示用，取自文件名）；曲库的歌名在 $lib/music-library 里 */
+	musicTitle?: string;
 	/** 信封模板蜡封上的字，建议两人姓名首字母，如 'Z&N'；不填用两人名字首字 */
 	seal?: string;
 	/** 邀请信正文，按行写；不填用模板自带文案 */

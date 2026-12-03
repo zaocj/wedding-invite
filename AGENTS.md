@@ -33,9 +33,15 @@ src/lib/templates/      每个模板 = 一个 Svelte 组件，代表整张请帖
 src/lib/server/db/      schema.ts（三张表）、client.ts（建连接+pragma）、index.ts（应用内单例）
 src/lib/server/slug.ts  slug 格式和保留词
 src/lib/server/cos.ts   COS 客户端（cos-nodejs-sdk-v5）+ 预签名上传 presignPut()，只在服务端用
-src/routes/api/upload-url/  申请上传地址（登录做好前只在 dev 开放）
+src/routes/api/upload-url/  申请上传地址（凭编辑链接 editKey）
 src/routes/+page.*      首页 = 模板广场（csr=false，筛选用 ?for=couple|parents）
 src/routes/templates/[id]/ 模板预览：用 samples.ts 的示例数据渲染整张请帖，不读数据库，回执走演示模式
+src/routes/edit/        编辑器：new/ 建草稿，[key]/ 编辑页（左表单右 iframe 预览）+ PUT 自动保存，[key]/frame/ 预览 iframe，[key]/preview/ 完整预览
+src/lib/server/drafts.ts 草稿、编辑密钥、访客用户
+src/lib/templates/editable.ts 编辑器能改哪些字段、保存时怎么清洗（applyEdits / fitTemplate）
+src/lib/editor/        编辑页的上传组件：upload.ts（浏览器压缩 + 直传）、PhotoSlot、GalleryEditor、MusicPicker
+src/lib/music-library.ts 公共曲库清单（往 COS music/library/ 传歌后在这里加一行）
+src/lib/ui/Select.svelte 自绘下拉框（全站不用原生 <select>）
 src/routes/[slug]/      请帖页（SSR，csr=false）
 src/routes/api/rsvp/    出席回执
 src/routes/admin/[key]/ 回执查看页（一份请帖一个链接，只读）；纯函数在 src/lib/rsvp-view.ts
@@ -136,7 +142,7 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
 - **文件名用随机名**（如 `crypto.randomUUID()` 截短），不用原文件名：同名不覆盖、别人猜不到地址。
 - **相册顺序存在数据库**（`gallery` 数组的顺序），不靠文件名排序；照片同时存 `width` / `height`，页面提前占位。
 - 删请帖时整个 `inv/<请帖id>/` 前缀一起删。
-- 浏览器上传用**预签名 URL + 原生 `fetch` PUT**，前端不装 COS SDK：编辑器先 POST `/api/upload-url`（`{ invitationId, kind: photo|music, contentType, size }`），
+- 浏览器上传用**预签名 URL + 原生 `fetch` PUT**，前端不装 COS SDK：编辑器先 POST `/api/upload-url`（`{ editKey, kind: photo|music, contentType, size }`，凭编辑链接，没有登录），
   服务端校验类型/大小、生成随机对象键，用 `src/lib/server/cos.ts` 的 `presignPut()` 签一个 10 分钟有效、只能写这一个键的地址（Content-Type 和 Content-Length 都签进去）；
   浏览器 `fetch(url, { method: 'PUT', headers, body: file })` 成功后，把返回的 `key` 写进请帖 data。存储桶要配 CORS 允许本站域名 PUT。
   永久 SecretId/SecretKey 只放服务器 `.env`（`$env/dynamic/private`），COS SDK 只能在 `src/lib/server/` 里用，不能进代码、文档或前端。
@@ -146,9 +152,9 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
   const r = await fetch('/api/upload-url', {
   	method: 'POST',
   	headers: { 'content-type': 'application/json' },
-  	body: JSON.stringify({ invitationId, kind: 'photo', contentType: file.type, size: file.size })
+  	body: JSON.stringify({ editKey, kind: 'photo', contentType: file.type, size: file.size })
   });
-  if (!r.ok) throw new Error((await r.json()).message); // 400 类型不对 / 413 太大 / 429 太频繁 / 403 未登录
+  if (!r.ok) throw new Error((await r.json()).message); // 400 类型不对 / 404 编辑链接无效 / 413 太大 / 429 太频繁
   const { key, url, headers } = await r.json();
   // 2. 浏览器直接 PUT 到 COS；headers 原样带上，body 必须就是申请时那个 file（大小变了签名就失效，返回 403）
   const put = await fetch(url, { method: 'PUT', headers, body: file });
@@ -156,6 +162,8 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
   // 3. 把 key（对象键，不是 url）存进请帖 data，例如 data.gallery.push({ url: key, width, height })
   ```
   - 照片先在前端压缩/转 webp 再上传，`size` 和 `contentType` 用压缩后的 Blob 的值；允许的类型和大小上限见 `src/routes/api/upload-url/+server.ts` 的 `KINDS`。
+  - 编辑器里已经封装好：`src/lib/editor/upload.ts` 的 `compressImage()`（长边 1600 / 头像 800，转 webp，老 Safari 退回 jpeg）和 `upload()`（XHR 带进度），新代码直接用。
+  - COS 返回 403 AccessDenied（不是 SignatureDoesNotMatch）= 这把密钥的 CAM 策略没有 `inv/*` 的 PutObject 权限，去访问管理里给子账号加。
   - 签名 10 分钟有效，每个文件单独申请一次，不要复用 `url`。要显示进度就把第 2 步换成 `XMLHttpRequest`（`upload.onprogress`），请求方法和请求头不变。
 - 旧项目（min-shining-star）留下的 `myphotos/`、`usersphotos/<slug>/`、`auido/`（拼写就是这样）原样保留不挪，导入旧数据时直接引用这些对象键；新上传的一律走 `inv/<请帖id>/`。
 - 环境变量见 `docs/ENV.md`。
@@ -168,11 +176,24 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
 - 响应头 `Cache-Control: private, no-store`、`X-Robots-Tag: noindex`、`Referrer-Policy: no-referrer`。CDN 不能缓存 `/admin*`。
 - 只读：删回执、改回执直接改数据库。
 
+## 编辑器 `/edit/<editKey>`
+- **不用浏览器原生 `<select>`**（jack 2026-12-03 定的，以后所有下拉框都一样）：用 `$lib/ui/Select.svelte`（`options` / `value` / `onchange` / `label`，顶栏用 `size="compact"`）。它需要 JS，所以只能用在 CSR 页面；请帖页（csr=false）里的回执人数下拉框要换的话得在 invite.js 里另做。
+- **没有登录**：模板广场「用这套做请帖」POST `/edit/new`（按 IP 1 小时 20 份）→ 建一份 `status = 'draft'` 的草稿，归固定的访客用户 `GUEST_USER_ID`（drafts.ts）→ 303 跳到 `/edit/<editKey>`。拿着这个链接就能改，所以页面上一直提醒用户保存链接，直到点「我已保存」。
+- 新草稿 = `samples.ts` 的示例数据，名字、时间、地点等个人信息清空（`blankDraft()`）。
+- 编辑页左边按 registry 的 `fields` 显示表单，右边 iframe 加载 `/edit/<key>/frame`（模板 `preview` 模式），编辑页每次改动用 `postMessage({ type: 'draft', templateId, draft })` 推过去。**用 iframe 是因为模板里大量用 vw / vh，直接嵌在编辑页里尺寸会错。**
+- 自动保存：停止输入 1.5 秒后 `PUT /edit/<key>`（`{ templateId, data }`），服务端用 `applyEdits()` 清洗：只认 `TEXT_FIELDS` 和 letter / announcement / schedule / hosts / rsvp / autoScroll / audience / album（`sanitizeAlbum()`，不合法的参数去掉 = 用默认值），照片和音乐（coverPhoto / endPhoto / groomAvatar / brideAvatar / gallery / music）**只接受：空、本请帖目录下 upload-url 格式的对象键（`inv/<id>/photos|music/<12 位十六进制>.<扩展名>`）、数据库里原有的值**，音乐另外接受曲库里的 key；外部网址、别的请帖的文件丢掉。不检查必填，必填到发布时用 `validateInvitation()` 查。
+- 编辑页「相册展示」分组改的是 `data.album`（6 种样式和各自参数，表单显示值来自 `albumOptions()`）。实时预览不跑 invite.js，相册是静止的，交互要看完整预览。
+- 换模板保留已填内容，`fitTemplate()` 处理视角（父母版 ↔ 新人版）。
+- `/edit*` 全部 `private, no-store` + `noindex`。注意 `/edit/<key>` 同目录有 `+server.ts`（PUT），不带 `Accept: text/html` 的 GET（如 curl）会得到 405，浏览器正常。
+- 照片：在浏览器里压缩再直传 COS（不经过本站），单张照片（封面、结尾、头像）用 `PhotoSlot`，相册用 `GalleryEditor`（多选、并发 3、拖动 / 上下箭头排序、日期 / 小标题 / 说明，最多 30 张）。表单顺序是「封面与头像 → 相册展示 → 相册照片」，先定展示方式再传照片。音乐用 `MusicPicker`，两行：系统音乐（弹窗下拉选曲库、完整试听）和自己上传（按钮显示歌名 `data.musicTitle`、试听、右上角 × 删除）；`data.music` 只有一个值，两行同时只有一行生效。照片转 webp 靠浏览器 canvas，iPhone Safari 不支持编码 webp，会退回 jpeg 上传（宾客看到的仍是数据万象转出来的 webp）。删掉的照片在 COS 上不会删，以后用清理脚本处理。
+- 内容审核（数据万象）还没接，正式开放给陌生用户前要接。
+- 还没做：发布（第三阶段：校验、选 slug、生成正式链接和回执链接、刷新 CDN）、登录绑定和付款（第四阶段）。
+
 ## slug
 小写字母/数字/`-`，2–40 位。保留词见 `src/lib/server/slug.ts`（editor、api、admin、login 等），新增顶级路由时要同步加进去。
 
 ## CDN 规则
-`/editor*`、`/api*`、`/admin*`、`/login*` 不缓存；其余（请帖页、`/_app`）缓存。
+`/editor*`、`/edit*`、`/api*`、`/admin*`、`/login*` 不缓存；其余（请帖页、`/_app`）缓存。
 
 ## 部署
 **部署相关的一切（服务器、目录、环境变量、数据库、排查、踩过的坑）都在 [docs/DEPLOY.md](docs/DEPLOY.md)，动部署前先读它。** 要点：
@@ -212,5 +233,5 @@ npm run db:studio    # 可视化查看数据库
 - 不要提交 `data/*.db`、`data/fonts/`、`.env`。
 
 ## 还没做（以后再做）
-登录、支付、微信 JS-SDK 分享卡片、CDN 回源、编辑器 `/editor/[id]`、上传接口的登录校验（`/api/upload-url` 已写好，生产环境暂时返回 403）、发布与 CDN 刷新、后台 `/admin/[id]`。
+登录、支付、微信 JS-SDK 分享卡片、CDN 回源、编辑器 `/editor/[id]`、发布与 CDN 刷新、后台 `/admin/[id]`。
 字体已改为自托管 COS 切片（`fonts/<slug>.css` + `unicode-range` 按需加载），注意 COS / CDN 需返回 `Access-Control-Allow-Origin` 响应头，否则浏览器会拦截跨域 `.woff2`。

@@ -22,6 +22,13 @@
       "when": 1796278884189,
       "tag": "0002_rsvp_admin_key",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796281735521,
+      "tag": "0003_draft_edit_key",
+      "breakpoints": true
     }
   ]
 }

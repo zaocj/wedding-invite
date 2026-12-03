@@ -37,6 +37,8 @@ export const invitations = sqliteTable(
 		paidAt: integer('paid_at', { mode: 'timestamp' }),
 		/** 回执查看页 /admin/<adminKey> 的密钥，32 位随机串；为空 = 还没生成链接。生成 / 重置见 scripts/rsvp-link.js */
 		adminKey: text('admin_key').unique(),
+		/** 编辑链接 /edit/<editKey> 的密钥，32 位随机串；第一版没有登录，拿着这个链接就能改这份请帖。见 src/lib/server/drafts.ts */
+		editKey: text('edit_key').unique(),
 		createdAt: createdAt(),
 		updatedAt: updatedAt()
 	},
