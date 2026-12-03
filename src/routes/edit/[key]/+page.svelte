@@ -70,53 +70,7 @@
 		pushToFrame();
 	});
 
-	// ---------- 编辑链接提醒 ----------
-	let showKeyTip = $state(false);
-	let copied = $state(false);
-	const editUrl = () => `${location.origin}/edit/${data.key}`;
-	const TIP_KEY = 'wi-edit-tip-dismissed';
-
-	async function copyLink() {
-		const url = editUrl();
-		let ok = false;
-		try {
-			await navigator.clipboard.writeText(url);
-			ok = true;
-		} catch {
-			const ta = document.createElement('textarea');
-			ta.value = url;
-			ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
-			document.body.appendChild(ta);
-			ta.select();
-			try {
-				ok = document.execCommand('copy');
-			} catch {
-				ok = false;
-			}
-			ta.remove();
-		}
-		copied = ok;
-		if (!ok) prompt('复制下面的链接保存好：', url);
-	}
-	function dismissTip() {
-		showKeyTip = false;
-		try {
-			localStorage.setItem(`${TIP_KEY}:${data.key}`, '1');
-		} catch {
-			/* 隐私模式等情况下存不了，下次再提醒也没关系 */
-		}
-	}
-
 	onMount(() => {
-		// 没点过「我已保存」就一直提醒（记在本机浏览器里）
-		let dismissed = false;
-		try {
-			dismissed = localStorage.getItem(`${TIP_KEY}:${data.key}`) === '1';
-		} catch {
-			dismissed = false;
-		}
-		showKeyTip = !dismissed;
-
 		function onMessage(e: MessageEvent) {
 			if (e.origin === location.origin && e.source === frame?.contentWindow && e.data?.type === 'frame-ready') pushToFrame();
 		}
@@ -210,20 +164,11 @@
 		</div>
 		<span class={['save', saveState]} role="status" title={saveError}>{SAVE_TEXT[saveState]}{saveState === 'error' && saveError ? `：${saveError}` : ''}</span>
 		<div class="top-actions">
+			<a class="mine" href="/me" title="登录账号：{data.username}">我的请帖</a>
 			<a class="btn line" href="/edit/{data.key}/preview" target="_blank" rel="noopener">完整预览</a>
 			<button class="btn solid" type="button" disabled title="下一步开放">发布 · 即将开放</button>
 		</div>
 	</header>
-
-	{#if showKeyTip}
-		<div class="tip">
-			<p><strong>这个链接就是你的钥匙。</strong>没有登录，以后要继续修改，只能用这个链接打开。请收藏，或复制发给自己。别发给其他人，拿到链接的人都能改这份请帖。</p>
-			<div class="tip-actions">
-				<button class="btn solid sm" type="button" onclick={copyLink}>{copied ? '已复制' : '复制编辑链接'}</button>
-				<button class="btn ghost sm" type="button" onclick={dismissTip}>我已保存</button>
-			</div>
-		</div>
-	{/if}
 
 	<div class="tabs" role="tablist" aria-label="切换填写和预览">
 		<button role="tab" aria-selected={view === 'form'} class={[view === 'form' && 'on']} onclick={() => (view = 'form')}>填写</button>
@@ -541,7 +486,18 @@
 	.top-actions {
 		margin-left: auto;
 		display: flex;
+		align-items: center;
 		gap: 8px;
+	}
+	.mine {
+		margin-right: 8px;
+		color: var(--muted);
+		font-size: 14px;
+		text-decoration: none;
+		white-space: nowrap;
+	}
+	.mine:hover {
+		color: var(--ink);
 	}
 	.btn {
 		display: inline-flex;
@@ -573,27 +529,6 @@
 	.btn.sm {
 		height: 34px;
 		font-size: 13px;
-	}
-
-	.tip {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 12px 20px;
-		margin: 16px 24px 0;
-		padding: 14px 18px;
-		border-radius: 12px;
-		background: #fdf1dc;
-		border: 1px solid #f0d9a8;
-	}
-	.tip p {
-		flex: 1 1 360px;
-		margin: 0;
-		line-height: 1.7;
-	}
-	.tip-actions {
-		display: flex;
-		gap: 8px;
 	}
 
 	.tabs {
@@ -838,9 +773,6 @@
 		}
 		.top-actions .btn {
 			flex: 1;
-		}
-		.tip {
-			margin: 12px 16px 0;
 		}
 		.tabs {
 			display: grid;

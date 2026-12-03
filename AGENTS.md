@@ -33,7 +33,9 @@ src/lib/templates/      每个模板 = 一个 Svelte 组件，代表整张请帖
 src/lib/server/db/      schema.ts（三张表）、client.ts（建连接+pragma）、index.ts（应用内单例）
 src/lib/server/slug.ts  slug 格式和保留词
 src/lib/server/cos.ts   COS 客户端（cos-nodejs-sdk-v5）+ 预签名上传 presignPut()，只在服务端用
-src/routes/api/upload-url/  申请上传地址（凭编辑链接 editKey）
+src/routes/api/upload-url/  申请上传地址（要登录，且 editKey 对应的请帖是自己的）
+src/routes/login|register|logout/  账号密码登录（src/lib/server/auth.ts，hooks.server.ts 放 locals.user）
+src/routes/me/          我的请帖
 src/routes/+page.*      首页 = 模板广场（csr=false，筛选用 ?for=couple|parents）
 src/routes/templates/[id]/ 模板预览：用 samples.ts 的示例数据渲染整张请帖，不读数据库，回执走演示模式
 src/routes/edit/        编辑器：new/ 建草稿，[key]/ 编辑页（左表单右 iframe 预览）+ PUT 自动保存，[key]/frame/ 预览 iframe，[key]/preview/ 完整预览
@@ -142,7 +144,7 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
 - **文件名用随机名**（如 `crypto.randomUUID()` 截短），不用原文件名：同名不覆盖、别人猜不到地址。
 - **相册顺序存在数据库**（`gallery` 数组的顺序），不靠文件名排序；照片同时存 `width` / `height`，页面提前占位。
 - 删请帖时整个 `inv/<请帖id>/` 前缀一起删。
-- 浏览器上传用**预签名 URL + 原生 `fetch` PUT**，前端不装 COS SDK：编辑器先 POST `/api/upload-url`（`{ editKey, kind: photo|music, contentType, size }`，凭编辑链接，没有登录），
+- 浏览器上传用**预签名 URL + 原生 `fetch` PUT**，前端不装 COS SDK：编辑器先 POST `/api/upload-url`（`{ editKey, kind: photo|music, contentType, size }`，要登录且是自己的请帖），
   服务端校验类型/大小、生成随机对象键，用 `src/lib/server/cos.ts` 的 `presignPut()` 签一个 10 分钟有效、只能写这一个键的地址（Content-Type 和 Content-Length 都签进去）；
   浏览器 `fetch(url, { method: 'PUT', headers, body: file })` 成功后，把返回的 `key` 写进请帖 data。存储桶要配 CORS 允许本站域名 PUT。
   永久 SecretId/SecretKey 只放服务器 `.env`（`$env/dynamic/private`），COS SDK 只能在 `src/lib/server/` 里用，不能进代码、文档或前端。
@@ -178,7 +180,8 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
 
 ## 编辑器 `/edit/<editKey>`
 - **不用浏览器原生 `<select>`**（jack 2026-12-03 定的，以后所有下拉框都一样）：用 `$lib/ui/Select.svelte`（`options` / `value` / `onchange` / `label`，顶栏用 `size="compact"`）。它需要 JS，所以只能用在 CSR 页面；请帖页（csr=false）里的回执人数下拉框要换的话得在 invite.js 里另做。
-- **没有登录**：模板广场「用这套做请帖」POST `/edit/new`（按 IP 1 小时 20 份）→ 建一份 `status = 'draft'` 的草稿，归固定的访客用户 `GUEST_USER_ID`（drafts.ts）→ 303 跳到 `/edit/<editKey>`。拿着这个链接就能改，所以页面上一直提醒用户保存链接，直到点「我已保存」。
+- **要登录，只能编辑自己的请帖**：模板广场「用这套做请帖」表单 POST `/edit/new`（默认 action，每个账号 1 小时 30 份）→ 建一份 `status = 'draft'` 的草稿，`userId` = 当前用户 → 303 跳到 `/edit/<editKey>`。没登录先去 `/login?next=/edit/new?t=<模板>`，登录后在 `/edit/new?t=` 页面点一下确认再建（GET 不建草稿）。
+- 编辑页、预览、iframe、自动保存、上传地址都走 `drafts.ts` 的 `draftForPage()` / `draftForApi()`：没登录 → 页面跳登录 / 接口 401；别人的请帖 → 403；登录功能上线前建的访客草稿（`GUEST_USER_ID`）→ 第一个用编辑链接打开的登录用户自动认领。
 - 新草稿 = `samples.ts` 的示例数据，名字、时间、地点等个人信息清空（`blankDraft()`）。
 - 编辑页左边按 registry 的 `fields` 显示表单，右边 iframe 加载 `/edit/<key>/frame`（模板 `preview` 模式），编辑页每次改动用 `postMessage({ type: 'draft', templateId, draft })` 推过去。**用 iframe 是因为模板里大量用 vw / vh，直接嵌在编辑页里尺寸会错。**
 - 自动保存：停止输入 1.5 秒后 `PUT /edit/<key>`（`{ templateId, data }`），服务端用 `applyEdits()` 清洗：只认 `TEXT_FIELDS` 和 letter / announcement / schedule / hosts / rsvp / autoScroll / audience / album（`sanitizeAlbum()`，不合法的参数去掉 = 用默认值），照片和音乐（coverPhoto / endPhoto / groomAvatar / brideAvatar / gallery / music）**只接受：空、本请帖目录下 upload-url 格式的对象键（`inv/<id>/photos|music/<12 位十六进制>.<扩展名>`）、数据库里原有的值**，音乐另外接受曲库里的 key；外部网址、别的请帖的文件丢掉。不检查必填，必填到发布时用 `validateInvitation()` 查。
@@ -187,7 +190,17 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
 - `/edit*` 全部 `private, no-store` + `noindex`。注意 `/edit/<key>` 同目录有 `+server.ts`（PUT），不带 `Accept: text/html` 的 GET（如 curl）会得到 405，浏览器正常。
 - 照片：在浏览器里压缩再直传 COS（不经过本站），单张照片（封面、结尾、头像）用 `PhotoSlot`，相册用 `GalleryEditor`（多选、并发 3、拖动 / 上下箭头排序、日期 / 小标题 / 说明，最多 30 张）。表单顺序是「封面与头像 → 相册展示 → 相册照片」，先定展示方式再传照片。音乐用 `MusicPicker`，两行：系统音乐（弹窗下拉选曲库、完整试听）和自己上传（按钮显示歌名 `data.musicTitle`、试听、右上角 × 删除）；`data.music` 只有一个值，两行同时只有一行生效。照片转 webp 靠浏览器 canvas，iPhone Safari 不支持编码 webp，会退回 jpeg 上传（宾客看到的仍是数据万象转出来的 webp）。删掉的照片在 COS 上不会删，以后用清理脚本处理。
 - 内容审核（数据万象）还没接，正式开放给陌生用户前要接。
-- 还没做：发布（第三阶段：校验、选 slug、生成正式链接和回执链接、刷新 CDN）、登录绑定和付款（第四阶段）。
+- 还没做：发布（第三阶段：校验、选 slug、生成正式链接和回执链接、刷新 CDN）、付款（第四阶段）。
+
+## 登录 `/login` `/register`（第一版：账号 + 密码）
+- 账号：小写字母 / 数字 / 下划线 3–20 位，大小写不敏感（存小写，`users.username` 唯一）；密码至少 6 位、最多 64 位，`node:crypto` scrypt 加盐哈希存 `users.password_hash`。
+- 会话：随机 token 放 httpOnly cookie `wi_session`（生产 Secure、SameSite=Lax），`sessions` 表只存 token 的 SHA-256，30 天有效，剩不到 15 天自动续期。
+- **只在私有路径写 cookie**（hooks.server.ts 的 `PRIVATE_PATHS`：/me /edit /api /login /register /logout /admin）：首页、请帖页的响应会被 CDN 缓存，带 Set-Cookie 会把一个人的登录状态缓存给所有人。所以首页顶栏是静态的「我的请帖」「登录 / 注册」，不显示用户名。
+- 限流：登录按 IP 10 分钟 30 次 + 按账号 10 分钟 10 次；注册按 IP 1 小时 10 个。账号不存在时也算一次哈希（`burnTime`），防止试出哪些账号存在。
+- `next` 参数只接受站内路径（`safeNext()`）。退出只接受 POST。
+- 新页面要登录：`requireUser(locals.user, url)`；页面外壳用 `$lib/ui/PaperPage.svelte`。
+- 把旧请帖（脚本导入的、种子用户的）转给某个账号：`node scripts/assign-owner.js <账号> <slug|id> [--editable]`（线上在容器里跑，见 docs/DEPLOY.md 的写法）；`--editable` 顺便生成编辑页地址，已发布的请帖在编辑器里改动会直接生效。
+- 还没做：找回密码、改密码、手机号 / 微信登录。
 
 ## slug
 小写字母/数字/`-`，2–40 位。保留词见 `src/lib/server/slug.ts`（editor、api、admin、login 等），新增顶级路由时要同步加进去。
@@ -233,5 +246,5 @@ npm run db:studio    # 可视化查看数据库
 - 不要提交 `data/*.db`、`data/fonts/`、`.env`。
 
 ## 还没做（以后再做）
-登录、支付、微信 JS-SDK 分享卡片、CDN 回源、编辑器 `/editor/[id]`、发布与 CDN 刷新、后台 `/admin/[id]`。
+支付、手机号 / 微信登录、找回密码、微信 JS-SDK 分享卡片、CDN 回源、编辑器 `/editor/[id]`、发布与 CDN 刷新、后台 `/admin/[id]`。
 字体已改为自托管 COS 切片（`fonts/<slug>.css` + `unicode-range` 按需加载），注意 COS / CDN 需返回 `Access-Control-Allow-Origin` 响应头，否则浏览器会拦截跨域 `.woff2`。

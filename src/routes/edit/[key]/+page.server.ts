@@ -1,16 +1,15 @@
-import { error } from '@sveltejs/kit';
-import { findByEditKey, PRIVATE_HEADERS } from '$lib/server/drafts';
+import { draftForPage, PRIVATE_HEADERS } from '$lib/server/drafts';
 import { templates } from '$lib/templates/registry';
 import type { PageServerLoad } from './$types';
 
 // 编辑页：左边表单、右边 iframe 实时预览（/edit/<key>/frame）。模板组件只在 iframe 里加载，这一页不引入。
-export const load: PageServerLoad = async ({ params, setHeaders }) => {
+export const load: PageServerLoad = async ({ params, setHeaders, locals, url }) => {
 	setHeaders(PRIVATE_HEADERS);
-	const inv = findByEditKey(params.key);
-	if (!inv) error(404, '编辑链接无效或已失效');
+	const inv = draftForPage(params.key, locals.user, url);
 
 	return {
 		key: params.key,
+		username: locals.user!.username,
 		templateId: inv.templateId,
 		draft: inv.data,
 		status: inv.status,

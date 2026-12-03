@@ -40,6 +40,8 @@
 			<nav class="nav" aria-label="主导航">
 				<a href="/" aria-current="page">模板广场</a>
 				<a href="#how">怎么做</a>
+				<a href="/me">我的请帖</a>
+				<a class="login" href="/login">登录 / 注册</a>
 			</nav>
 		</div>
 	</header>
@@ -171,6 +173,13 @@
 		color: var(--muted);
 		border-bottom: 2px solid transparent;
 		box-sizing: border-box;
+	}
+	.nav a.login {
+		height: 36px;
+		padding: 0 18px;
+		border: 1px solid var(--ink);
+		border-radius: 999px;
+		color: var(--ink);
 	}
 	.nav a[aria-current='page'] {
 		color: var(--ink);

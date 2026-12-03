@@ -2,7 +2,7 @@
  * slug 规则：发布时用。保留词不能被用户占用（这些是站点自己的路由/静态目录）。
  */
 export const RESERVED_SLUGS = new Set([
-	'editor', 'edit', 'api', 'admin', 'login', 'logout', 'register', 'signup', 'account', 'settings',
+	'editor', 'edit', 'api', 'admin', 'login', 'logout', 'register', 'me', 'signup', 'account', 'settings',
 	'pay', 'payment', 'order', 'orders', 'templates', 'template', 'preview', 'help', 'about',
 	'terms', 'privacy', 'static', 'assets', 'js', 'css', 'img', 'images', 'fonts', 'audio', 'artwork',
 	'_app', 'favicon.ico', 'robots.txt', 'sitemap.xml', 'www', 'mp', 'wx', 'wechat'

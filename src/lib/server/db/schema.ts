@@ -14,7 +14,11 @@ const updatedAt = () =>
 export const users = sqliteTable('users', {
 	id: text('id').primaryKey(), // crypto.randomUUID()
 	nickname: text('nickname'),
-	phone: text('phone').unique(), // 登录方式以后再定，先留着
+	phone: text('phone').unique(), // 手机号登录以后再做，先留着
+	/** 登录账号：小写字母 / 数字 / 下划线，3–20 位，存小写，唯一。旧数据和访客用户为空 */
+	username: text('username').unique(),
+	/** 密码哈希（scrypt，格式见 src/lib/server/auth.ts），不存明文 */
+	passwordHash: text('password_hash'),
 	createdAt: createdAt(),
 	updatedAt: updatedAt()
 });
@@ -37,12 +41,26 @@ export const invitations = sqliteTable(
 		paidAt: integer('paid_at', { mode: 'timestamp' }),
 		/** 回执查看页 /admin/<adminKey> 的密钥，32 位随机串；为空 = 还没生成链接。生成 / 重置见 scripts/rsvp-link.js */
 		adminKey: text('admin_key').unique(),
-		/** 编辑链接 /edit/<editKey> 的密钥，32 位随机串；第一版没有登录，拿着这个链接就能改这份请帖。见 src/lib/server/drafts.ts */
+		/** 编辑页 /edit/<editKey> 的地址，32 位随机串。打开要登录，且必须是请帖的主人（userId）。见 src/lib/server/drafts.ts */
 		editKey: text('edit_key').unique(),
 		createdAt: createdAt(),
 		updatedAt: updatedAt()
 	},
 	(t) => [index('invitations_user_idx').on(t.userId)]
+);
+
+/** 登录会话：浏览器 cookie 里放随机 token，这里只存 token 的 SHA-256，数据库泄露也冒充不了 */
+export const sessions = sqliteTable(
+	'sessions',
+	{
+		id: text('id').primaryKey(), // sha256(token) 的十六进制
+		userId: text('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull(),
+		createdAt: createdAt()
+	},
+	(t) => [index('sessions_user_idx').on(t.userId)]
 );
 
 export const rsvps = sqliteTable(
@@ -67,6 +85,7 @@ export const rsvps = sqliteTable(
 );
 
 export type User = typeof users.$inferSelect;
+export type Session = typeof sessions.$inferSelect;
 export type Invitation = typeof invitations.$inferSelect;
 export type NewInvitation = typeof invitations.$inferInsert;
 export type Rsvp = typeof rsvps.$inferSelect;

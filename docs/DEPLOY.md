@@ -95,6 +95,11 @@ ssh ubuntu@124.222.10.61 'sudo nginx -t && sudo systemctl reload nginx'
   sudo docker compose exec -T app node scripts/rsvp-link.js <slug> --rotate    # 链接泄露时换新，旧链接立刻失效
   ```
   链接存在线上库里，本地库生成的链接在线上无效。
+- 把旧请帖（脚本导入的、种子用户的）转到某个账号名下，账号要先在网站上注册：
+  ```bash
+  sudo docker compose exec -T app node scripts/assign-owner.js <账号>                    # 列出这个账号名下的请帖
+  sudo docker compose exec -T app node scripts/assign-owner.js <账号> <slug> --editable  # 转过去，并生成编辑页地址
+  ```
 
 ## 6. 排查
 

@@ -1,6 +1,6 @@
 import { error, json } from '@sveltejs/kit';
 import { cosConfigured, presignPut } from '$lib/server/cos';
-import { findByEditKey, PRIVATE_HEADERS } from '$lib/server/drafts';
+import { draftForApi, PRIVATE_HEADERS } from '$lib/server/drafts';
 import { hit } from '$lib/server/rate-limit';
 import type { RequestHandler } from './$types';
 
@@ -12,7 +12,7 @@ import type { RequestHandler } from './$types';
  *   1. 浏览器：PUT url（带上 headers），200 即成功
  *   2. 成功后把 key（对象键，不是网址）写进请帖 data，比如 gallery[i].url = key，再由自动保存存进数据库
  *
- * 身份：没有登录，拿着编辑链接（editKey）就能往这份请帖的目录里传。目录由服务端决定，浏览器没法指定。
+ * 身份：要登录，且 editKey 对应的请帖必须是当前用户的（drafts.ts 的 draftForApi）。目录由服务端决定，浏览器没法指定。
  * 对象键：inv/<请帖id>/photos/<12 位随机名>.<扩展名>、inv/<请帖id>/music/<12 位随机名>.<扩展名>
  *   这个格式 editable.ts 的 applyEdits() 保存时会再核对一遍，改这里要同步改那里。
  * 签名里带了 Content-Type 和 Content-Length，浏览器只能按申请时的类型和大小上传这一个文件。
@@ -45,7 +45,7 @@ function randomName(): string {
 	return crypto.randomUUID().replace(/-/g, '').slice(0, 12);
 }
 
-export const POST: RequestHandler = async ({ request, getClientAddress }) => {
+export const POST: RequestHandler = async ({ request, getClientAddress, locals }) => {
 	if (!cosConfigured()) error(503, '服务器没有配置 COS，见 docs/ENV.md');
 
 	const wait = hit(`upload:ip:${getClientAddress()}`, ...LIMIT_PER_IP);
@@ -58,8 +58,7 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
 		error(400, '请求格式不对，要 JSON');
 	}
 
-	const inv = findByEditKey(String(body.editKey ?? ''));
-	if (!inv) error(404, '编辑链接无效或已失效');
+	const inv = draftForApi(String(body.editKey ?? ''), locals.user);
 
 	const kind = String(body.kind ?? '') as Kind;
 	const contentType = String(body.contentType ?? '').toLowerCase().trim();

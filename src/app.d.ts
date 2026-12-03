@@ -5,7 +5,10 @@
 declare global {
 	namespace App {
 		// interface Error {}
-		// interface Locals {}
+		interface Locals {
+			/** 当前登录的用户，没登录是 null（hooks.server.ts 里设置） */
+			user: import('$lib/server/auth').AuthUser | null;
+		}
 		// interface PageData {}
 		// interface PageState {}
 		// interface Platform {}
