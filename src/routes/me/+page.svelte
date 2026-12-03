@@ -55,7 +55,10 @@
 			<p class="eyebrow">MY INVITATIONS</p>
 			<h1>我的请帖</h1>
 		</div>
-		<a class="btn solid" href="/#list">＋ 新做一份</a>
+		<div class="head-acts">
+			<a class="btn line" href="/me/photos">我的照片</a>
+			<a class="btn solid" href="/#list">＋ 新做一份</a>
+		</div>
 	</div>
 
 	{#if data.list.length === 0}
@@ -113,7 +116,7 @@
 		>
 			<input type="hidden" name="id" value={target.id} />
 			<h3 id="del-title">删除「{target.title}」？</h3>
-			<p>删除后无法恢复，{target.published ? '已经发出去的邀请链接会打不开，' : ''}收到的回执也会一起删掉。</p>
+			<p>删除后无法恢复，{target.published ? '已经发出去的邀请链接会打不开，' : ''}收到的回执也会一起删掉。用过的照片还留在「我的照片」里。</p>
 			{#if delErr}<p class="err" role="alert">{delErr}</p>{/if}
 			<div class="dlg-acts">
 				<button type="button" class="btn line sm" onclick={() => dialog?.close()}>取消</button>
@@ -132,6 +135,10 @@
 		justify-content: space-between;
 		gap: 16px;
 		margin-bottom: 36px;
+	}
+	.head-acts {
+		display: flex;
+		gap: 8px;
 	}
 	.eyebrow {
 		margin: 0 0 8px;

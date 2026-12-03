@@ -1,22 +1,22 @@
 <!--
-  相册照片：多选上传（浏览器压缩后直传 COS）、拖动或上下箭头排序、删除、填日期/小标题/说明。
+  相册照片：从手机多选上传（进「我的照片」，传过的秒传）或从「我的照片」里选、拖动或上下箭头排序、删除、填日期/小标题/说明。
   photos 绑定的是编辑页 draft.gallery，改动由编辑页自动保存。
 -->
 <script lang="ts">
 	import { SvelteMap } from 'svelte/reactivity';
 	import { mediaUrl } from '$lib/media';
 	import type { Photo } from '$lib/templates/types';
-	import { compressImage, EDGE, runLimited, upload } from './upload';
+	import PhotoPicker from './PhotoPicker.svelte';
+	import { runLimited, uploadPhoto, type LibraryPhoto } from './upload';
 
 	interface Props {
 		photos: Photo[];
-		editKey: string;
 		/** 最多能放几张 */
 		max: number;
 		/** 当前模板 / 相册设置实际显示前几张 */
 		shown: number;
 	}
-	let { photos = $bindable(), editKey, max, shown }: Props = $props();
+	let { photos = $bindable(), max, shown }: Props = $props();
 
 	/** 正在上传的照片 → 进度 0–1；失败时是错误文字 */
 	const uploading = new SvelteMap<Photo, number | string>();
@@ -24,6 +24,31 @@
 	/** 点了某一行的「上传 / 更换」：那一行；点「添加照片」：null */
 	let target: Photo | null = null;
 	let notice = $state('');
+	let picker = $state<ReturnType<typeof PhotoPicker>>();
+
+	/** 照片库里的一张 → 相册里的一项（带上宽高，瀑布流等样式要用） */
+	function setPhoto(p: Photo, lib: LibraryPhoto) {
+		p.url = lib.key;
+		if (lib.width && lib.height) {
+			p.width = lib.width;
+			p.height = lib.height;
+		} else {
+			delete p.width;
+			delete p.height;
+		}
+	}
+
+	function addFromLibrary(list: LibraryPhoto[]) {
+		const room = max - photos.length;
+		notice = list.length > room ? `最多 ${max} 张，只加了前 ${room} 张` : '';
+		photos.push(
+			...list.slice(0, room).map((lib) => {
+				const p: Photo = { url: '' };
+				setPhoto(p, lib);
+				return p;
+			})
+		);
+	}
 
 	function choose(p: Photo | null) {
 		target = p;
@@ -36,11 +61,7 @@
 	async function uploadInto(p: Photo, file: File) {
 		uploading.set(p, 0);
 		try {
-			const c = await compressImage(file, EDGE.photo);
-			const key = await upload(editKey, 'photo', c.blob, c.type, (v) => uploading.set(p, v));
-			p.url = key;
-			p.width = c.width;
-			p.height = c.height;
+			setPhoto(p, await uploadPhoto(file, (v) => uploading.set(p, v)));
 			uploading.delete(p);
 		} catch (e) {
 			uploading.set(p, e instanceof Error ? e.message : '上传失败');
@@ -142,10 +163,14 @@
 		{/each}
 	</ol>
 
-	<button type="button" class="addp" onclick={() => choose(null)} disabled={photos.length >= max}>+ 添加照片（可多选）</button>
+	<div class="adds">
+		<button type="button" class="addp" onclick={() => choose(null)} disabled={photos.length >= max}>+ 从手机添加（可多选）</button>
+		<button type="button" class="addp" onclick={() => picker?.show()} disabled={photos.length >= max}>从我的照片选</button>
+	</div>
 	{#if notice}<p class="notice">{notice}</p>{/if}
 	<input bind:this={input} type="file" accept="image/*" hidden onchange={pick} />
 </div>
+<PhotoPicker bind:this={picker} multiple max={Math.max(1, max - photos.length)} onpick={addFromLibrary} />
 
 <style>
 	.sum,
@@ -270,8 +295,13 @@
 		opacity: 0.3;
 		cursor: default;
 	}
-	.addp {
+	.adds {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
 		margin-top: 10px;
+	}
+	.addp {
 		padding: 8px 14px;
 		border: 1px dashed var(--line);
 		border-radius: 8px;

@@ -5,15 +5,16 @@ import { hit } from '$lib/server/rate-limit';
 import type { RequestHandler } from './$types';
 
 /**
- * 申请上传地址（编辑器用）。浏览器拿到地址后自己把文件 PUT 到 COS，文件不经过本服务器。
+ * 申请音乐上传地址（编辑器用）。浏览器拿到地址后自己把文件 PUT 到 COS，文件不经过本服务器。
+ * 照片不走这里：照片归账号，走 /api/photos/upload（「我的照片」）。
  *
- * 请求：POST JSON { editKey, kind: 'photo' | 'music', contentType, size }
+ * 请求：POST JSON { editKey, kind: 'music', contentType, size }
  * 返回：{ key, url, headers, expiresAt }
  *   1. 浏览器：PUT url（带上 headers），200 即成功
  *   2. 成功后把 key（对象键，不是网址）写进请帖 data，比如 gallery[i].url = key，再由自动保存存进数据库
  *
  * 身份：要登录，且 editKey 对应的请帖必须是当前用户的（drafts.ts 的 draftForApi）。目录由服务端决定，浏览器没法指定。
- * 对象键：inv/<请帖id>/photos/<12 位随机名>.<扩展名>、inv/<请帖id>/music/<12 位随机名>.<扩展名>
+ * 对象键：inv/<请帖id>/music/<12 位随机名>.<扩展名>
  *   这个格式 editable.ts 的 applyEdits() 保存时会再核对一遍，改这里要同步改那里。
  * 签名里带了 Content-Type 和 Content-Length，浏览器只能按申请时的类型和大小上传这一个文件。
  * 存储桶要在 COS 控制台配 CORS：允许本站域名（和 http://localhost:5173）的 PUT，允许 Content-Type 头。
@@ -21,13 +22,8 @@ import type { RequestHandler } from './$types';
 
 const MB = 1024 * 1024;
 
-/** 每种文件允许的类型 → 扩展名，以及大小上限。照片在浏览器里已压成 webp/jpeg（长边 1600），正常几百 KB */
+/** 允许的类型 → 扩展名，以及大小上限 */
 const KINDS = {
-	photo: {
-		dir: 'photos',
-		maxSize: 5 * MB,
-		types: { 'image/webp': 'webp', 'image/jpeg': 'jpg' } as Record<string, string>
-	},
 	music: {
 		dir: 'music',
 		maxSize: 10 * MB,
@@ -36,7 +32,7 @@ const KINDS = {
 } as const;
 type Kind = keyof typeof KINDS;
 
-/** 限流：同一个 IP 10 分钟最多 200 次；同一份请帖 1 小时最多 150 次（30 张照片重传几轮也够） */
+/** 限流：同一个 IP 10 分钟最多 200 次；同一份请帖 1 小时最多 150 次 */
 const LIMIT_PER_IP: [number, number] = [200, 10 * 60_000];
 const LIMIT_PER_INV: [number, number] = [150, 60 * 60_000];
 
@@ -65,9 +61,9 @@ export const POST: RequestHandler = async ({ request, getClientAddress, locals }
 	const size = Number(body.size);
 
 	const rule = KINDS[kind];
-	if (!rule) error(400, 'kind 只能是 photo 或 music');
+	if (!rule) error(400, '这里只能传音乐，照片走 /api/photos/upload');
 	const ext = rule.types[contentType];
-	if (!ext) error(400, kind === 'music' ? '音乐只支持 mp3 或 m4a' : '照片格式不对');
+	if (!ext) error(400, '音乐只支持 mp3 或 m4a');
 	if (!Number.isInteger(size) || size <= 0) error(400, '文件大小不对');
 	if (size > rule.maxSize) error(413, `文件太大，最大 ${rule.maxSize / MB}MB`);
 

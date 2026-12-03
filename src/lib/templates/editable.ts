@@ -2,9 +2,10 @@
  * 编辑器能改哪些字段、怎么清洗：服务端保存时用 applyEdits()，编辑器换模板时用 fitTemplate()。
  * 纯函数，不依赖 $env 和 .svelte，前后端和脚本都能 import。
  *
- * 照片、音乐字段（MEDIA_FIELDS、gallery、music）只接受三种值：空、这份请帖自己目录下上传的对象键
- * （/api/upload-url 签出来的 inv/<请帖id>/photos|music/<12 位随机名>.<扩展名>）、数据库里原来就有的值；
- * 音乐另外接受公共曲库（music-library.ts）里的歌。外部网址、别的请帖的文件一律丢掉。
+ * 照片字段（MEDIA_FIELDS、gallery）只接受：空、请帖主人「我的照片」库里的键（调用方传 library）、
+ * 这份请帖目录下以前上传的键（inv/<请帖id>/photos/…，照片归账号之前的格式）、数据库里原来就有的值。
+ * 音乐接受：空、这份请帖目录下上传的（/api/upload-url 签出来的 inv/<请帖id>/music/<12 位随机名>.<扩展名>）、
+ * 原来的值、公共曲库（music-library.ts）里的歌。外部网址、别人的文件一律丢掉。
  */
 import type { AlbumConfig, Audience, Host, InvitationData, Photo, ScheduleItem } from './types';
 import { ALBUM_MAX, ALBUM_STYLES } from './types';
@@ -29,9 +30,9 @@ function prevMedia(prev: InvitationData): Set<string> {
 }
 
 /** 照片值合法就返回它，不合法返回 undefined */
-function photoValue(v: unknown, id: string, known: Set<string>): string | undefined {
+function photoValue(v: unknown, id: string, known: Set<string>, library: ReadonlySet<string>): string | undefined {
 	if (typeof v !== 'string') return undefined;
-	if (v === '' || known.has(v) || ownKey(id, 'photos', v)) return v;
+	if (v === '' || known.has(v) || library.has(v) || ownKey(id, 'photos', v)) return v;
 	return undefined;
 }
 
@@ -39,11 +40,11 @@ const int = (v: unknown, lo: number, hi: number): number | undefined =>
 	typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : undefined;
 
 /** 照片和音乐（规则见文件开头） */
-function applyMedia(out: InvitationData, prev: InvitationData, src: Record<string, unknown>, invitationId: string) {
+function applyMedia(out: InvitationData, prev: InvitationData, src: Record<string, unknown>, invitationId: string, library: ReadonlySet<string>) {
 	const known = prevMedia(prev);
 	for (const k of MEDIA_FIELDS) {
 		if (!(k in src)) continue;
-		const v = photoValue(src[k], invitationId, known);
+		const v = photoValue(src[k], invitationId, known, library);
 		if (v !== undefined) (out as unknown as Record<MediaField, string>)[k] = v;
 	}
 	if (Array.isArray(src.gallery)) {
@@ -51,7 +52,7 @@ function applyMedia(out: InvitationData, prev: InvitationData, src: Record<strin
 			.slice(0, ALBUM_MAX)
 			.filter(isObj)
 			.map((x): Photo => {
-				const p: Photo = { url: photoValue(x.url, invitationId, known) ?? '' };
+				const p: Photo = { url: photoValue(x.url, invitationId, known, library) ?? '' };
 				const caption = str(x.caption, 80);
 				const title = str(x.title, 20);
 				const date = str(x.date, 20);
@@ -112,7 +113,14 @@ function lines(v: unknown, maxLines: number, maxLen: number): string[] | undefin
  * 把编辑器提交的 data 合并到数据库里原来的 data 上：只认识的字段、只认对的类型，超长截断。
  * 不认识的字段、类型不对的值直接忽略（保留原值），不报错，避免自动保存时打断用户。
  */
-export function applyEdits(templateId: string, prev: InvitationData, input: unknown, invitationId: string): InvitationData {
+export function applyEdits(
+	templateId: string,
+	prev: InvitationData,
+	input: unknown,
+	invitationId: string,
+	/** 请帖主人「我的照片」库里的所有键 */
+	library: ReadonlySet<string> = new Set()
+): InvitationData {
 	const src = isObj(input) ? input : {};
 	const out: InvitationData = { ...prev };
 	const target = out as unknown as Record<string, unknown>;
@@ -149,7 +157,7 @@ export function applyEdits(templateId: string, prev: InvitationData, input: unkn
 	if (typeof src.rsvp === 'boolean') out.rsvp = src.rsvp;
 	if (typeof src.autoScroll === 'boolean') out.autoScroll = src.autoScroll;
 	if ('album' in src) out.album = sanitizeAlbum(src.album);
-	applyMedia(out, prev, src, invitationId);
+	applyMedia(out, prev, src, invitationId, library);
 	if (src.audience === 'couple' || src.audience === 'groom-parents' || src.audience === 'bride-parents') {
 		out.audience = src.audience;
 	}

@@ -43,6 +43,13 @@
       "when": 1796301089640,
       "tag": "0005_user_uid",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796308810746,
+      "tag": "0006_user_photos",
+      "breakpoints": true
     }
   ]
 }

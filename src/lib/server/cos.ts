@@ -74,3 +74,11 @@ export function presignPut(key: string, contentType: string, size: number, expir
 		expiresAt: Math.floor(Date.now() / 1000) + expiresSec
 	};
 }
+
+/** 删除一个对象（「我的照片」里删掉没有请帖在用的照片时用）。需要密钥有这个目录的 DeleteObject 权限 */
+export function deleteObject(key: string): Promise<void> {
+	const { cos, cfg } = getCos();
+	return new Promise((resolve, reject) =>
+		cos.deleteObject({ Bucket: cfg.bucket, Region: cfg.region, Key: key }, (err) => (err ? reject(err) : resolve()))
+	);
+}

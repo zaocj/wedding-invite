@@ -1,6 +1,7 @@
 /**
- * 编辑器上传（只在浏览器里用）：照片先压缩成 webp，再向 /api/upload-url 申请地址，直接 PUT 到 COS。
- * 文件不经过本站服务器。服务端规则见 src/routes/api/upload-url/+server.ts。
+ * 编辑器上传（只在浏览器里用），文件都是浏览器直接 PUT 到 COS，不经过本站服务器。
+ * - 照片：uploadPhoto()，进「我的照片」（归账号），服务端见 src/routes/api/photos/
+ * - 音乐：upload()，放在请帖目录下，服务端见 src/routes/api/upload-url/+server.ts
  */
 
 export interface Compressed {
@@ -10,7 +11,7 @@ export interface Compressed {
 	height: number;
 }
 
-/** 照片长边：封面、相册 1600，头像 800 */
+/** 压缩后的照片长边。照片库里的照片一律 1600（头像也是，显示时由数据万象缩小）；avatar 已不用 */
 export const EDGE = { photo: 1600, avatar: 800 } as const;
 
 /** 读出图片（<img> 解码会按 EXIF 方向摆正，iOS 选图时 HEIC 会自动转成 JPEG） */
@@ -79,12 +80,12 @@ export function musicType(file: File): string | null {
 export const MUSIC_MAX = 10 * 1024 * 1024;
 
 /**
- * 上传一个文件，返回 COS 对象键。onProgress 收到 0–1。
+ * 上传音乐文件，返回 COS 对象键。onProgress 收到 0–1。
  * 用 XHR 而不是 fetch：fetch 拿不到上传进度。
  */
 export async function upload(
 	editKey: string,
-	kind: 'photo' | 'music',
+	kind: 'music',
 	blob: Blob,
 	contentType: string,
 	onProgress?: (p: number) => void
@@ -128,4 +129,83 @@ export async function runLimited<T>(items: T[], limit: number, fn: (item: T, i: 
 		}
 	};
 	await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+}
+
+/* ---------------- 「我的照片」：照片归账号，不归请帖 ---------------- */
+
+/** 照片库里的一张照片（/api/photos 返回的） */
+export interface LibraryPhoto {
+	id: number;
+	/** COS 对象键 */
+	key: string;
+	width: number | null;
+	height: number | null;
+	/** 有几张请帖在用 */
+	used: number;
+}
+
+/** 原图指纹：SHA-256 十六进制。按原图算，因为压缩后的 webp 不同手机、浏览器算出来可能不一样 */
+export async function sha256(file: Blob): Promise<string> {
+	const buf = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+	return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function postJson<T>(url: string, body: unknown): Promise<T> {
+	const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+	if (!r.ok) {
+		const msg = await r.json().then((b) => b?.message, () => '');
+		throw new Error(msg || `请求失败（${r.status}）`);
+	}
+	return r.json() as Promise<T>;
+}
+
+function put(url: string, headers: Record<string, string>, blob: Blob, onProgress?: (p: number) => void): Promise<void> {
+	return new Promise<void>((resolve, reject) => {
+		const xhr = new XMLHttpRequest();
+		xhr.open('PUT', url);
+		for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+		xhr.upload.onprogress = (e) => {
+			if (e.lengthComputable) onProgress?.(e.loaded / e.total);
+		};
+		xhr.onload = () =>
+			xhr.status >= 200 && xhr.status < 300
+				? resolve()
+				: reject(new Error(xhr.status === 403 ? '存储服务拒绝了上传（403），请稍后再试' : `上传失败（${xhr.status}）`));
+		xhr.onerror = () => reject(new Error('上传失败，检查一下网络'));
+		xhr.send(blob);
+	});
+}
+
+/**
+ * 上传一张照片到「我的照片」，返回照片库里的这张照片。
+ * 先用原图指纹问服务器这个账号传过没有：传过就直接返回原来那张（秒传，不压缩也不上传）；
+ * 没传过再压缩成长边 1600 的 webp，直传 COS，再登记。头像也存 1600，显示时由数据万象缩小。
+ * onProgress 收到 0–1。
+ */
+export async function uploadPhoto(file: File, onProgress?: (p: number) => void): Promise<LibraryPhoto> {
+	if (!file.type.startsWith('image/') && !/\.(heic|heif)$/i.test(file.name)) throw new Error('请选择照片文件');
+	const hash = await sha256(file);
+	const first = await postJson<{ photo: LibraryPhoto | null }>('/api/photos/upload', { hash });
+	if (first.photo) {
+		onProgress?.(1);
+		return first.photo;
+	}
+	const c = await compressImage(file, EDGE.photo);
+	const signed = await postJson<{ photo?: LibraryPhoto; key: string; url: string; headers: Record<string, string> }>('/api/photos/upload', {
+		hash,
+		contentType: c.type,
+		size: c.blob.size
+	});
+	if (signed.photo) return signed.photo;
+	await put(signed.url, signed.headers, c.blob, (p) => onProgress?.(p * 0.95));
+	const { photo } = await postJson<{ photo: LibraryPhoto }>('/api/photos', { hash, key: signed.key, width: c.width, height: c.height, size: c.blob.size });
+	onProgress?.(1);
+	return photo;
+}
+
+/** 读「我的照片」列表（新的在前） */
+export async function listLibrary(): Promise<LibraryPhoto[]> {
+	const r = await fetch('/api/photos');
+	if (!r.ok) throw new Error(r.status === 401 ? '登录已过期，请重新登录' : `读取照片失败（${r.status}）`);
+	return ((await r.json()) as { photos: LibraryPhoto[] }).photos;
 }

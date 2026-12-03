@@ -87,8 +87,35 @@ export const rsvps = sqliteTable(
 	]
 );
 
+/**
+ * 「我的照片」：照片归账号，不归请帖。请帖 data 里只存对象键，同一张照片可以被多张请帖引用。
+ * 新上传的照片键是 usersphotos/<uid>/photos/<原图 SHA-256 前 32 位>.<webp|jpg>，同一个账号同一张原图只存一份（秒传）。
+ * 老请帖的照片（inv/…、usersphotos/<slug>/…）由迁移 0006 登记进来，hash 为空，文件不动。
+ * 删请帖不删这里的照片；在「我的照片」里删时，有请帖在用会先提示（见 src/lib/server/photos.ts）。
+ */
+export const userPhotos = sqliteTable(
+	'user_photos',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		userId: text('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		/** COS 对象键 */
+		key: text('key').notNull(),
+		/** 原图（压缩前）文件的 SHA-256 十六进制；老照片为空 */
+		hash: text('hash'),
+		width: integer('width'),
+		height: integer('height'),
+		/** 压缩后上传的字节数；老照片为空 */
+		size: integer('size'),
+		createdAt: createdAt()
+	},
+	(t) => [uniqueIndex('user_photos_user_key_unique').on(t.userId, t.key), uniqueIndex('user_photos_user_hash_unique').on(t.userId, t.hash)]
+);
+
 export type User = typeof users.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type Invitation = typeof invitations.$inferSelect;
 export type NewInvitation = typeof invitations.$inferInsert;
 export type Rsvp = typeof rsvps.$inferSelect;
+export type UserPhoto = typeof userPhotos.$inferSelect;

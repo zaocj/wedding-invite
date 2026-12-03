@@ -4,7 +4,6 @@
 	import PhotoSlot from '$lib/editor/PhotoSlot.svelte';
 	import GalleryEditor from '$lib/editor/GalleryEditor.svelte';
 	import MusicPicker from '$lib/editor/MusicPicker.svelte';
-	import { EDGE } from '$lib/editor/upload';
 	import Select from '$lib/ui/Select.svelte';
 	import UserMenu from '$lib/ui/UserMenu.svelte';
 
@@ -278,15 +277,13 @@
 			{#if PHOTO_SLOTS.some((s) => has(s.k))}
 				<details open>
 					<summary>封面与头像</summary>
-					<p class="soon">照片会在你的浏览器里先压缩再上传，拍摄地点等信息会去掉。</p>
+					<p class="soon">照片会在你的浏览器里先压缩再上传，拍摄地点等信息会去掉。上传过的照片都存在「我的照片」里，做别的请帖可以直接选。</p>
 					<div class="slots">
 						{#each PHOTO_SLOTS.filter((s) => has(s.k)) as s (s.k)}
 							<PhotoSlot
 								label={s.label}
 								hint={s.hint}
 								value={draft[s.k]}
-								editKey={data.key}
-								edge={s.avatar ? EDGE.avatar : EDGE.photo}
 								round={s.avatar}
 								onchange={(key) => (draft[s.k] = key)}
 							/>
@@ -380,7 +377,7 @@
 				<details open>
 					<summary>相册照片</summary>
 					<p class="soon">当前展示方式：{ALBUM_STYLE_LIST.find((s) => s.id === album.style)?.name}。{album.style === 'timeline' ? '时间轴会显示每张的日期、小标题和说明，记得填上。' : ''}</p>
-					<GalleryEditor bind:photos={draft.gallery} editKey={data.key} max={ALBUM_MAX} shown={album.max} />
+					<GalleryEditor bind:photos={draft.gallery} max={ALBUM_MAX} shown={album.max} />
 				</details>
 			{/if}
 

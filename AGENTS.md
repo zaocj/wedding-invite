@@ -131,46 +131,54 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
 ## 图片 / 音乐 / 字体存储（腾讯云 COS）
 > 实现在 `src/lib/media.ts`：`mediaUrl(key, preset?)`、`withMedia(data)` 和 `fontCssUrls(fonts)`。
 
-- **数据库只存 COS 对象键，不存完整网址**。例：`inv/<请帖id>/photos/k3f9x2.webp`，不要写 `https://image.xxx.com/...`。
+- **数据库只存 COS 对象键，不存完整网址**。例：`usersphotos/100003/photos/3f9c…e1.webp`，不要写 `https://image.xxx.com/...`。
   页面渲染时由 `mediaUrl(key, preset?)` 拼上 `PUBLIC_MEDIA_BASE_URL` 和缩图参数（腾讯云数据万象 `?imageMogr2/...`），`preset` 取 `cover` / `gallery` / `avatar`。
   模板里不许手拼网址：组件开头写 `const data = $derived(withMedia(normalize(raw)))`，之后 data 里的媒体字段就是网址；新增媒体字段要同时加进 `withMedia()`。值以 `https://` 开头时当旧数据的完整网址原样返回。
-- **一份请帖一个目录，用请帖 id 命名，不用 slug**（slug 是链接，新人会改；id 不变）：
+- **照片归账号，不归请帖**（jack 2026-12-03）：照片存在账号的「我的照片」里，请帖 data 只引用对象键，同一张照片可以被多张请帖用。
+  音乐仍是一份请帖一个目录，用请帖 id 命名，不用 slug（slug 是链接，新人会改；id 不变）：
   ```
-  inv/<请帖id>/photos/<随机名>.webp   新人上传的照片
+  usersphotos/<uid>/photos/<原图 SHA-256 前 32 位>.webp   账号的照片（数字 uid，不是账号名）
   inv/<请帖id>/music/<随机名>.mp3     新人自己上传的音乐，只给这份请帖用
+  inv/<请帖id>/photos/<随机名>.webp   照片归账号之前上传的照片，保留不挪
   music/library/<文件名>.mp3          公共曲库，所有请帖共用，只读
   fonts/<slug>.css + fonts/<slug>/*.woff2  Google Fonts 按 unicode-range 切片托管，只读
   ```
 - **新人上传的歌不进 `music/library/`**：曲库只由管理员维护，`/api/upload-url` 只会签 `inv/<请帖id>/` 下的对象键，浏览器没法写 `music/library/`。
   原因：曲库是给所有新人选的公开列表，不能混进别人的私人歌曲；用户能写曲库就能覆盖、删除公共的歌；版权和内容不受控。
   觉得某首用户上传的歌好，由管理员复制一份到 `music/library/`。
-- **文件名用随机名**（如 `crypto.randomUUID()` 截短），不用原文件名：同名不覆盖、别人猜不到地址。
+- **「我的照片」**（表 `user_photos`，逻辑在 `src/lib/server/photos.ts`，接口 `src/routes/api/photos/`，页面 `/me/photos`）：
+  - 秒传：浏览器先算**原图**（压缩前）的 SHA-256 问 `POST /api/photos/upload { hash }`，这个账号传过就直接用原来那张，不压缩不上传；没传过再压缩、签名、PUT、`POST /api/photos` 登记（服务端 HEAD 确认文件真的在）。指纹按原图算，因为压缩后的 webp 不同手机算出来可能不一样。
+  - 只在同一个账号里去重，不同账号同一张图各存各的（别人探测不到你传过什么）。
+  - 编辑器里每个照片位都有「从我的照片选」（`src/lib/editor/PhotoPicker.svelte`，单选 / 多选），保存时照片字段接受这个账号照片库里的任何键。
+  - 删请帖不删照片。在「我的照片」里删：有请帖在用先提示（409），确认后只从库里去掉、文件保留，请帖照常显示；没有请帖在用的新照片连 COS 文件一起删。
+  - 老请帖的照片由迁移 0006 登记进主人的照片库（只加记录，文件不动，hash 为空，所以秒传认不出它们，但能直接选）。`scripts/assign-owner.js` 转请帖时，照片也登记给新主人。
+  - 照片一律压成长边 1600（头像也是，显示时由数据万象缩到 400）。
+- **音乐文件名用随机名**（如 `crypto.randomUUID()` 截短），不用原文件名：同名不覆盖、别人猜不到地址。
 - **相册顺序存在数据库**（`gallery` 数组的顺序），不靠文件名排序；照片同时存 `width` / `height`，页面提前占位。
-- 删请帖时整个 `inv/<请帖id>/` 前缀一起删。
-- 浏览器上传用**预签名 URL + 原生 `fetch` PUT**，前端不装 COS SDK：编辑器先 POST `/api/upload-url`（`{ editKey, kind: photo|music, contentType, size }`，要登录且是自己的请帖），
-  服务端校验类型/大小、生成随机对象键，用 `src/lib/server/cos.ts` 的 `presignPut()` 签一个 10 分钟有效、只能写这一个键的地址（Content-Type 和 Content-Length 都签进去）；
+- 浏览器上传用**预签名 URL + 原生 `fetch` PUT**，前端不装 COS SDK：音乐先 POST `/api/upload-url`（`{ editKey, kind: 'music', contentType, size }`，要登录且是自己的请帖），照片走上面「我的照片」的流程；
+  服务端校验类型/大小、生成对象键，用 `src/lib/server/cos.ts` 的 `presignPut()` 签一个 10 分钟有效、只能写这一个键的地址（Content-Type 和 Content-Length 都签进去）；
   浏览器 `fetch(url, { method: 'PUT', headers, body: file })` 成功后，把返回的 `key` 写进请帖 data。存储桶要配 CORS 允许本站域名 PUT。
   永久 SecretId/SecretKey 只放服务器 `.env`（`$env/dynamic/private`），COS SDK 只能在 `src/lib/server/` 里用，不能进代码、文档或前端。
-- **前端上传照片 / 音乐统一这样写**（不要在前端装 `cos-js-sdk-v5`，也不要把文件 POST 到本站服务器中转）：
+- **前端上传统一这样写**（不要在前端装 `cos-js-sdk-v5`，也不要把文件 POST 到本站服务器中转）。照片直接用 `upload.ts` 的 `uploadPhoto(file)`，下面是音乐的写法：
   ```ts
-  // 1. 向本站申请上传地址（kind: 'photo' | 'music'）
+  // 1. 向本站申请上传地址
   const r = await fetch('/api/upload-url', {
   	method: 'POST',
   	headers: { 'content-type': 'application/json' },
-  	body: JSON.stringify({ editKey, kind: 'photo', contentType: file.type, size: file.size })
+  	body: JSON.stringify({ editKey, kind: 'music', contentType: file.type, size: file.size })
   });
   if (!r.ok) throw new Error((await r.json()).message); // 400 类型不对 / 404 编辑链接无效 / 413 太大 / 429 太频繁
   const { key, url, headers } = await r.json();
   // 2. 浏览器直接 PUT 到 COS；headers 原样带上，body 必须就是申请时那个 file（大小变了签名就失效，返回 403）
   const put = await fetch(url, { method: 'PUT', headers, body: file });
   if (!put.ok) throw new Error('上传失败');
-  // 3. 把 key（对象键，不是 url）存进请帖 data，例如 data.gallery.push({ url: key, width, height })
+  // 3. 把 key（对象键，不是 url）存进请帖 data，例如 data.music = key
   ```
-  - 照片先在前端压缩/转 webp 再上传，`size` 和 `contentType` 用压缩后的 Blob 的值；允许的类型和大小上限见 `src/routes/api/upload-url/+server.ts` 的 `KINDS`。
-  - 编辑器里已经封装好：`src/lib/editor/upload.ts` 的 `compressImage()`（长边 1600 / 头像 800，转 webp，老 Safari 退回 jpeg）和 `upload()`（XHR 带进度），新代码直接用。
-  - COS 返回 403 AccessDenied（不是 SignatureDoesNotMatch）= 这把密钥的 CAM 策略没有 `inv/*` 的 PutObject 权限，去访问管理里给子账号加。
+  - 照片先在前端压缩/转 webp 再上传，`size` 和 `contentType` 用压缩后的 Blob 的值；允许的类型和大小上限见 `src/lib/server/photos.ts`（照片）和 `src/routes/api/upload-url/+server.ts` 的 `KINDS`（音乐）。
+  - 编辑器里已经封装好：`src/lib/editor/upload.ts` 的 `uploadPhoto()`（秒传 + 压缩 + 上传 + 登记）、`compressImage()`（长边 1600，转 webp，老 Safari 退回 jpeg）和 `upload()`（音乐，XHR 带进度），新代码直接用。
+  - COS 返回 403 AccessDenied（不是 SignatureDoesNotMatch）= 这把密钥的 CAM 策略没有这个目录的 PutObject 权限（照片要 `usersphotos/*` 的 PutObject + DeleteObject，音乐要 `inv/*` 的 PutObject），去访问管理里给子账号加。
   - 签名 10 分钟有效，每个文件单独申请一次，不要复用 `url`。要显示进度就把第 2 步换成 `XMLHttpRequest`（`upload.onprogress`），请求方法和请求头不变。
-- 旧项目（min-shining-star）留下的 `myphotos/`、`usersphotos/<slug>/`、`auido/`（拼写就是这样）原样保留不挪，导入旧数据时直接引用这些对象键；新上传的一律走 `inv/<请帖id>/`。
+- 旧项目（min-shining-star）留下的 `myphotos/`、`usersphotos/<slug>/`、`auido/`（拼写就是这样）原样保留不挪，导入旧数据时直接引用这些对象键（`usersphotos/<slug>/` 和新的 `usersphotos/<数字 uid>/` 不会撞：slug 是字母数字混合）。
 - 环境变量见 `docs/ENV.md`。
 
 ## 回执查看页 `/admin/<adminKey>`
@@ -187,11 +195,11 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
 - 编辑页、预览、iframe、自动保存、上传地址都走 `drafts.ts` 的 `draftForPage()` / `draftForApi()`：没登录 → 页面跳登录 / 接口 401；别人的请帖 → 403；登录功能上线前建的访客草稿（`GUEST_USER_ID`）→ 第一个用编辑链接打开的登录用户自动认领。
 - 新草稿 = `samples.ts` 的示例数据，名字、时间、地点等个人信息清空（`blankDraft()`）。
 - 编辑页左边按 registry 的 `fields` 显示表单，右边 iframe 加载 `/edit/<key>/frame`（模板 `preview` 模式），编辑页每次改动用 `postMessage({ type: 'draft', templateId, draft })` 推过去。**用 iframe 是因为模板里大量用 vw / vh，直接嵌在编辑页里尺寸会错。**
-- 自动保存：停止输入 1.5 秒后 `PUT /edit/<key>`（`{ templateId, data }`），服务端用 `applyEdits()` 清洗：只认 `TEXT_FIELDS` 和 letter / announcement / schedule / hosts / rsvp / autoScroll / audience / album（`sanitizeAlbum()`，不合法的参数去掉 = 用默认值），照片和音乐（coverPhoto / endPhoto / groomAvatar / brideAvatar / gallery / music）**只接受：空、本请帖目录下 upload-url 格式的对象键（`inv/<id>/photos|music/<12 位十六进制>.<扩展名>`）、数据库里原有的值**，音乐另外接受曲库里的 key；外部网址、别的请帖的文件丢掉。不检查必填，必填到发布时用 `validateInvitation()` 查。
+- 自动保存：停止输入 1.5 秒后 `PUT /edit/<key>`（`{ templateId, data }`），服务端用 `applyEdits()` 清洗：只认 `TEXT_FIELDS` 和 letter / announcement / schedule / hosts / rsvp / autoScroll / audience / album（`sanitizeAlbum()`，不合法的参数去掉 = 用默认值），照片（coverPhoto / endPhoto / groomAvatar / brideAvatar / gallery）**只接受：空、请帖主人「我的照片」里的键、本请帖目录下以前上传的键、数据库里原有的值**；音乐（music）只接受空、本请帖目录下 upload-url 格式的键（`inv/<id>/music/<12 位十六进制>.<扩展名>`）、原有的值、曲库里的 key；外部网址、别人的文件丢掉。不检查必填，必填到发布时用 `validateInvitation()` 查。
 - 编辑页「相册展示」分组改的是 `data.album`（6 种样式和各自参数，表单显示值来自 `albumOptions()`）。实时预览不跑 invite.js，相册是静止的，交互要看完整预览。
 - 换模板保留已填内容，`fitTemplate()` 处理视角（父母版 ↔ 新人版）。
 - `/edit*` 全部 `private, no-store` + `noindex`。注意 `/edit/<key>` 同目录有 `+server.ts`（PUT），不带 `Accept: text/html` 的 GET（如 curl）会得到 405，浏览器正常。
-- 照片：在浏览器里压缩再直传 COS（不经过本站），单张照片（封面、结尾、头像）用 `PhotoSlot`，相册用 `GalleryEditor`（多选、并发 3、拖动 / 上下箭头排序、日期 / 小标题 / 说明，最多 30 张）。表单顺序是「封面与头像 → 相册展示 → 相册照片」，先定展示方式再传照片。音乐用 `MusicPicker`，两行：系统音乐（弹窗下拉选曲库、完整试听）和自己上传（按钮显示歌名 `data.musicTitle`、试听、右上角 × 删除）；`data.music` 只有一个值，两行同时只有一行生效。照片转 webp 靠浏览器 canvas，iPhone Safari 不支持编码 webp，会退回 jpeg 上传（宾客看到的仍是数据万象转出来的 webp）。删掉的照片在 COS 上不会删，以后用清理脚本处理。
+- 照片：在浏览器里压缩再直传 COS（不经过本站），进账号的「我的照片」，单张照片（封面、结尾、头像）用 `PhotoSlot`，相册用 `GalleryEditor`（都可以「从我的照片选」；多选、并发 3、拖动 / 上下箭头排序、日期 / 小标题 / 说明，最多 30 张）。表单顺序是「封面与头像 → 相册展示 → 相册照片」，先定展示方式再传照片。音乐用 `MusicPicker`，两行：系统音乐（弹窗下拉选曲库、完整试听）和自己上传（按钮显示歌名 `data.musicTitle`、试听、右上角 × 删除）；`data.music` 只有一个值，两行同时只有一行生效。照片转 webp 靠浏览器 canvas，iPhone Safari 不支持编码 webp，会退回 jpeg 上传（宾客看到的仍是数据万象转出来的 webp）。从请帖里删掉的照片还留在「我的照片」里。
 - 内容审核（数据万象）还没接，正式开放给陌生用户前要接。
 - 还没做：发布（第三阶段：校验、选 slug、生成正式链接和回执链接、刷新 CDN）、付款（第四阶段）。
 
@@ -205,7 +213,7 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
 - 每个用户有数字 `users.uid`（从 100001 递增，`nextUid()` 分配，迁移 0005 给老用户补号），对外展示用 uid；`username` 只是登录用的账号。姓名存 `users.nickname`（注册时默认等于账号），用户菜单「编辑资料」里改（`PATCH /api/me {name}`，1–20 字）。
 - 全站顶栏 `$lib/ui/SiteHeader.svelte`（sticky）：模板广场、登录后的「我的请帖」、没登录「登录 / 注册」/ 登录后头像 + 姓名的用户菜单 `UserMenu.svelte`。页面 load 返回 `viewer: viewerOf(locals.user)` 传进去；用它的页面要开 CSR、不能被 CDN 公共缓存。
 - 把旧请帖（脚本导入的、种子用户的）转给某个账号：`node scripts/assign-owner.js <账号> <slug|id> [--editable]`（线上在容器里跑，见 docs/DEPLOY.md 的写法）；`--editable` 顺便生成编辑页地址，已发布的请帖在编辑器里改动会直接生效。
-- 「我的请帖」`/me`：卡片上只有「预览」，其余在右上角「⋯」菜单（`src/routes/me/InviteMenu.svelte`）：编辑（`?/edit`，没有 editKey 当场生成）、复制邀请链接（已发布才能复制）、查看回执（`?/rsvp`，没有 adminKey 当场生成）、删除（`?/delete`，**真删除**数据库行，回执随外键 cascade 一起删；COS 上的照片音乐不删，可能和别的请帖共用）。所有动作都校验请帖属于当前账号，不是就 404。
+- 「我的请帖」`/me`：卡片上只有「预览」，其余在右上角「⋯」菜单（`src/routes/me/InviteMenu.svelte`）：编辑（`?/edit`，没有 editKey 当场生成）、复制邀请链接（已发布才能复制）、查看回执（`?/rsvp`，没有 adminKey 当场生成）、删除（`?/delete`，**真删除**数据库行，回执随外键 cascade 一起删；COS 上的照片音乐不删，照片还留在「我的照片」里）。顶部「我的照片」进 `/me/photos`。所有动作都校验请帖属于当前账号，不是就 404。
 - 还没做：找回密码、改密码、手机号 / 微信登录。
 
 ## slug

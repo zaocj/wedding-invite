@@ -2,6 +2,7 @@ import { error, json } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { db, invitations } from '$lib/server/db';
 import { draftForApi, PRIVATE_HEADERS } from '$lib/server/drafts';
+import { photoKeysOf } from '$lib/server/photos';
 import { hit } from '$lib/server/rate-limit';
 import { applyEdits } from '$lib/templates/editable';
 import { TEMPLATE_RULES } from '$lib/templates/rules';
@@ -29,7 +30,7 @@ export const PUT: RequestHandler = async ({ params, request, locals }) => {
 	}
 	const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
 	const templateId = typeof b.templateId === 'string' && TEMPLATE_RULES[b.templateId] ? b.templateId : inv.templateId;
-	const data = applyEdits(templateId, inv.data, b.data, inv.id);
+	const data = applyEdits(templateId, inv.data, b.data, inv.id, photoKeysOf(inv.userId));
 	if (JSON.stringify(data).length > MAX_BYTES) error(413, '内容太多了，删减一些再试');
 
 	db.update(invitations).set({ templateId, data }).where(eq(invitations.id, inv.id)).run();
