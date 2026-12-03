@@ -5,12 +5,11 @@
  * 照片字段（MEDIA_FIELDS、gallery）只接受：空、请帖主人「我的照片」库里的键（调用方传 library）、
  * 这份请帖目录下以前上传的键（inv/<请帖id>/photos/…，照片归账号之前的格式）、数据库里原来就有的值。
  * 音乐接受：空、这份请帖目录下上传的（/api/upload-url 签出来的 inv/<请帖id>/music/<12 位随机名>.<扩展名>）、
- * 原来的值、公共曲库（music-library.ts）里的歌。外部网址、别人的文件一律丢掉。
+ * 原来的值、公共曲库（数据库 music_library 表，调用方传 music）里上架的歌。外部网址、别人的文件一律丢掉。
  */
 import type { AlbumConfig, Audience, Host, InvitationData, Photo, ScheduleItem } from './types';
 import { ALBUM_MAX, ALBUM_STYLES } from './types';
 import { TEMPLATE_RULES } from './rules';
-import { isLibraryKey } from '../music-library';
 
 /** 单张照片字段 */
 export const MEDIA_FIELDS = ['coverPhoto', 'endPhoto', 'groomAvatar', 'brideAvatar'] as const;
@@ -40,7 +39,14 @@ const int = (v: unknown, lo: number, hi: number): number | undefined =>
 	typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : undefined;
 
 /** 照片和音乐（规则见文件开头） */
-function applyMedia(out: InvitationData, prev: InvitationData, src: Record<string, unknown>, invitationId: string, library: ReadonlySet<string>) {
+function applyMedia(
+	out: InvitationData,
+	prev: InvitationData,
+	src: Record<string, unknown>,
+	invitationId: string,
+	library: ReadonlySet<string>,
+	music: ReadonlySet<string>
+) {
 	const known = prevMedia(prev);
 	for (const k of MEDIA_FIELDS) {
 		if (!(k in src)) continue;
@@ -70,7 +76,7 @@ function applyMedia(out: InvitationData, prev: InvitationData, src: Record<strin
 	}
 	if (typeof src.music === 'string') {
 		const m = src.music;
-		if (m === '' || m === prev.music || isLibraryKey(m) || ownKey(invitationId, 'music', m)) out.music = m;
+		if (m === '' || m === prev.music || music.has(m) || ownKey(invitationId, 'music', m)) out.music = m;
 	}
 }
 
@@ -119,7 +125,9 @@ export function applyEdits(
 	input: unknown,
 	invitationId: string,
 	/** 请帖主人「我的照片」库里的所有键 */
-	library: ReadonlySet<string> = new Set()
+	library: ReadonlySet<string> = new Set(),
+	/** 公共曲库里上架的歌的键 */
+	music: ReadonlySet<string> = new Set()
 ): InvitationData {
 	const src = isObj(input) ? input : {};
 	const out: InvitationData = { ...prev };
@@ -157,7 +165,7 @@ export function applyEdits(
 	if (typeof src.rsvp === 'boolean') out.rsvp = src.rsvp;
 	if (typeof src.autoScroll === 'boolean') out.autoScroll = src.autoScroll;
 	if ('album' in src) out.album = sanitizeAlbum(src.album);
-	applyMedia(out, prev, src, invitationId, library);
+	applyMedia(out, prev, src, invitationId, library, music);
 	if (src.audience === 'couple' || src.audience === 'groom-parents' || src.audience === 'bride-parents') {
 		out.audience = src.audience;
 	}

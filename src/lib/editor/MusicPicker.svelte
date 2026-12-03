@@ -7,7 +7,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { mediaUrl } from '$lib/media';
-	import { MUSIC_LIBRARY } from '$lib/music-library';
+	import type { LibrarySong } from '$lib/music-library';
 	import Select from '$lib/ui/Select.svelte';
 	import { MUSIC_MAX, musicType, upload } from './upload';
 
@@ -17,12 +17,16 @@
 		/** data.musicTitle：自己上传的歌名（文件名去掉扩展名） */
 		title: string | undefined;
 		editKey: string;
+		/** 公共曲库（编辑页 load 从数据库读的，含已下架的） */
+		library: LibrarySong[];
 		onchange: (key: string, title: string) => void;
 	}
-	let { value, title, editKey, onchange }: Props = $props();
+	let { value, title, editKey, library, onchange }: Props = $props();
+	/** 弹窗里能选的：只有上架的 */
+	const MUSIC_LIBRARY = $derived(library.filter((s) => s.enabled));
 
 	const v = $derived(value ?? '');
-	const libSong = $derived(MUSIC_LIBRARY.find((s) => s.key === v));
+	const libSong = $derived(library.find((s) => s.key === v));
 	/** 当前是不是自己上传（或旧数据里）的歌 */
 	const own = $derived(v !== '' && !libSong);
 

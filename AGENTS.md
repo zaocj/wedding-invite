@@ -43,7 +43,7 @@ src/routes/edit/        编辑器：new/ 建草稿，[key]/ 编辑页（左表�
 src/lib/server/drafts.ts 草稿、编辑密钥、访客用户
 src/lib/templates/editable.ts 编辑器能改哪些字段、保存时怎么清洗（applyEdits / fitTemplate）
 src/lib/editor/        编辑页的上传组件：upload.ts（浏览器压缩 + 直传）、PhotoSlot、GalleryEditor、MusicPicker
-src/lib/music-library.ts 公共曲库清单（往 COS music/library/ 传歌后在这里加一行）
+src/lib/server/music.ts  公共曲库（数据库 music_library 表）；管理用 scripts/music.js：往 COS music/library/ 传歌后跑 `node scripts/music.js sync` 登记，另有改名 / 排序 / 上下架，改完立即生效不用发布
 src/lib/ui/Select.svelte 自绘下拉框（全站不用原生 <select>）
 src/routes/[slug]/      请帖页（SSR，csr=false）
 src/routes/api/rsvp/    出席回执
@@ -146,6 +146,7 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
 - **新人上传的歌不进 `music/library/`**：曲库只由管理员维护，`/api/upload-url` 只会签 `inv/<请帖id>/` 下的对象键，浏览器没法写 `music/library/`。
   原因：曲库是给所有新人选的公开列表，不能混进别人的私人歌曲；用户能写曲库就能覆盖、删除公共的歌；版权和内容不受控。
   觉得某首用户上传的歌好，由管理员复制一份到 `music/library/`。
+  曲库清单在数据库 `music_library` 表（歌名、署名、排序、上下架），不在代码里；线上在 /srv/wedding-invite 里 `sudo docker compose exec -T app node scripts/music.js sync`。
 - **「我的照片」**（表 `user_photos`，逻辑在 `src/lib/server/photos.ts`，接口 `src/routes/api/photos/`，页面 `/me/photos`）：
   - 秒传：浏览器先算**原图**（压缩前）的 SHA-256 问 `POST /api/photos/upload { hash }`，这个账号传过就直接用原来那张，不压缩不上传；没传过再压缩、签名、PUT、`POST /api/photos` 登记（服务端 HEAD 确认文件真的在）。指纹按原图算，因为压缩后的 webp 不同手机算出来可能不一样。
   - 只在同一个账号里去重，不同账号同一张图各存各的（别人探测不到你传过什么）。

@@ -50,6 +50,13 @@
       "when": 1796308810746,
       "tag": "0006_user_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796314540858,
+      "tag": "0007_music_library",
+      "breakpoints": true
     }
   ]
 }

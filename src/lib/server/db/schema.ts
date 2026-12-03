@@ -113,9 +113,29 @@ export const userPhotos = sqliteTable(
 	(t) => [uniqueIndex('user_photos_user_key_unique').on(t.userId, t.key), uniqueIndex('user_photos_user_hash_unique').on(t.userId, t.hash)]
 );
 
+/**
+ * 公共曲库：编辑器「婚礼曲库」里可以选的歌，所有请帖共用。文件在 COS 的 music/library/ 下，只由管理员维护。
+ * 管理用 scripts/music.js（sync 扫描 COS 把新歌登记进来、改歌名 / 排序 / 上下架）。
+ * 下架（enabled = false）只是编辑器里不再显示，已经用了这首歌的请帖照常播放。
+ */
+export const musicLibrary = sqliteTable('music_library', {
+	id: integer('id').primaryKey({ autoIncrement: true }),
+	/** COS 对象键，以 music/library/ 开头 */
+	key: text('key').notNull().unique(),
+	/** 编辑器里显示的歌名 */
+	title: text('title').notNull(),
+	/** 歌手 / 署名，可不填 */
+	artist: text('artist'),
+	/** 越小越靠前 */
+	sort: integer('sort').notNull().default(0),
+	enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+	createdAt: createdAt()
+});
+
 export type User = typeof users.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type Invitation = typeof invitations.$inferSelect;
 export type NewInvitation = typeof invitations.$inferInsert;
 export type Rsvp = typeof rsvps.$inferSelect;
 export type UserPhoto = typeof userPhotos.$inferSelect;
+export type MusicSong = typeof musicLibrary.$inferSelect;

@@ -1,5 +1,6 @@
 import { draftForPage, PRIVATE_HEADERS } from '$lib/server/drafts';
 import { viewerOf } from '$lib/server/auth';
+import { listMusic } from '$lib/server/music';
 import { templates } from '$lib/templates/registry';
 import type { PageServerLoad } from './$types';
 
@@ -15,6 +16,7 @@ export const load: PageServerLoad = async ({ params, setHeaders, locals, url }) 
 		draft: inv.data,
 		status: inv.status,
 		slug: inv.slug,
+		music: listMusic(),
 		templates: templates.map((t) => ({
 			id: t.id,
 			name: t.name,

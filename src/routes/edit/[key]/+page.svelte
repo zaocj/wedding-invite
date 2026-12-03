@@ -388,6 +388,7 @@
 						value={draft.music}
 						title={draft.musicTitle}
 						editKey={data.key}
+						library={data.music}
 						onchange={(key, title) => {
 							draft.music = key;
 							draft.musicTitle = title;
