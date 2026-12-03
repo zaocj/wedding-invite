@@ -36,6 +36,13 @@
       "when": 1796299364460,
       "tag": "0004_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796301089640,
+      "tag": "0005_user_uid",
+      "breakpoints": true
     }
   ]
 }

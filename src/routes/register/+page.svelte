@@ -11,6 +11,6 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<PaperPage username={null} width="narrow">
+<PaperPage viewer={null} width="narrow">
 	<AuthForm mode="register" next={data.next} {form} />
 </PaperPage>

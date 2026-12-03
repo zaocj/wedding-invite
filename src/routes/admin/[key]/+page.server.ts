@@ -19,7 +19,7 @@ export const load: PageServerLoad = async ({ params, setHeaders }) => {
 	setHeaders({
 		'cache-control': 'private, no-store',
 		'x-robots-tag': 'noindex, nofollow',
-		'referrer-policy': 'no-referrer'
+		'referrer-policy': 'same-origin'
 	});
 
 	if (!KEY_RE.test(params.key)) error(404, '链接无效或已失效');

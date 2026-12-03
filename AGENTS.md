@@ -175,7 +175,7 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
 - 密钥存 `invitations.admin_key`（32 位随机串，唯一）。不用登录，有链接就能看，所以链接只发给新人和对应的父母。
 - 生成 / 查看 / 重置：`npm run rsvp:link`（列出全部）、`npm run rsvp:link -- <slug>`（没有就生成）、`npm run rsvp:link -- <slug> --rotate`（换新，旧链接立刻失效）。线上见 docs/DEPLOY.md。
 - 页面：预计到场人数（出席回执的人数之和）、按每桌 10 人估桌数、出席 / 不出席 / 回复份数；名单可搜索、按出席 / 不出席 / 有留言筛选，相似名字（如「张三」和「张三一家」）标「可能重复」；祝福标签页；「复制表格」（制表符分隔，粘贴到 Excel 自动分列，微信里也能用）和「下载 CSV」（微信内置浏览器不能下载，会提示）。
-- 响应头 `Cache-Control: private, no-store`、`X-Robots-Tag: noindex`、`Referrer-Policy: no-referrer`。CDN 不能缓存 `/admin*`。
+- 响应头 `Cache-Control: private, no-store`、`X-Robots-Tag: noindex`、`Referrer-Policy: same-origin`（不能用 no-referrer：整页带这个响应头后，站内客户端跳转到别的页面再提交表单，Origin 会变成 null，被 SvelteKit 当成跨站提交拦掉）。CDN 不能缓存 `/admin*`。
 - 只读：删回执、改回执直接改数据库。
 
 ## 编辑器 `/edit/<editKey>`
@@ -195,10 +195,12 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
 ## 登录 `/login` `/register`（第一版：账号 + 密码）
 - 账号：小写字母 / 数字 / 下划线 3–20 位，大小写不敏感（存小写，`users.username` 唯一）；密码至少 6 位、最多 64 位，`node:crypto` scrypt 加盐哈希存 `users.password_hash`。
 - 会话：随机 token 放 httpOnly cookie `wi_session`（生产 Secure、SameSite=Lax），`sessions` 表只存 token 的 SHA-256，30 天有效，剩不到 15 天自动续期。
-- **只在私有路径写 cookie**（hooks.server.ts 的 `PRIVATE_PATHS`：/me /edit /api /login /register /logout /admin）：首页、请帖页的响应会被 CDN 缓存，带 Set-Cookie 会把一个人的登录状态缓存给所有人。所以首页顶栏是静态的「我的请帖」「登录 / 注册」，不显示用户名。
+- **只在私有路径写 cookie**（hooks.server.ts 的 `PRIVATE_PATHS`：/me /edit /api /login /register /logout /admin）：请帖页的响应会被 CDN 缓存，带 Set-Cookie 会把一个人的登录状态缓存给所有人。首页（模板广场）只读会话不写 cookie，因为顶栏要显示姓名，响应是 `private, no-cache`，CDN 不能缓存 `/`。
 - 限流：登录按 IP 10 分钟 30 次 + 按账号 10 分钟 10 次；注册按 IP 1 小时 10 个。账号不存在时也算一次哈希（`burnTime`），防止试出哪些账号存在。
 - `next` 参数只接受站内路径（`safeNext()`）。退出只接受 POST。
 - 新页面要登录：`requireUser(locals.user, url)`；页面外壳用 `$lib/ui/PaperPage.svelte`。
+- 每个用户有数字 `users.uid`（从 100001 递增，`nextUid()` 分配，迁移 0005 给老用户补号），对外展示用 uid；`username` 只是登录用的账号。姓名存 `users.nickname`（注册时默认等于账号），用户菜单「编辑资料」里改（`PATCH /api/me {name}`，1–20 字）。
+- 全站顶栏 `$lib/ui/SiteHeader.svelte`（sticky）：模板广场、登录后的「我的请帖」、没登录「登录 / 注册」/ 登录后头像 + 姓名的用户菜单 `UserMenu.svelte`。页面 load 返回 `viewer: viewerOf(locals.user)` 传进去；用它的页面要开 CSR、不能被 CDN 公共缓存。
 - 把旧请帖（脚本导入的、种子用户的）转给某个账号：`node scripts/assign-owner.js <账号> <slug|id> [--editable]`（线上在容器里跑，见 docs/DEPLOY.md 的写法）；`--editable` 顺便生成编辑页地址，已发布的请帖在编辑器里改动会直接生效。
 - 还没做：找回密码、改密码、手机号 / 微信登录。
 
@@ -206,7 +208,7 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
 小写字母/数字/`-`，2–40 位。保留词见 `src/lib/server/slug.ts`（editor、api、admin、login 等），新增顶级路由时要同步加进去。
 
 ## CDN 规则
-`/editor*`、`/edit*`、`/api*`、`/admin*`、`/login*` 不缓存；其余（请帖页、`/_app`）缓存。
+`/`（首页，顶栏因人而异）、`/me*`、`/editor*`、`/edit*`、`/api*`、`/admin*`、`/login*`、`/register*` 不缓存；其余（请帖页、`/_app`）缓存。
 
 ## 部署
 **部署相关的一切（服务器、目录、环境变量、数据库、排查、踩过的坑）都在 [docs/DEPLOY.md](docs/DEPLOY.md)，动部署前先读它。** 要点：

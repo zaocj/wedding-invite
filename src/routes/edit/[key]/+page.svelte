@@ -6,6 +6,7 @@
 	import MusicPicker from '$lib/editor/MusicPicker.svelte';
 	import { EDGE } from '$lib/editor/upload';
 	import Select from '$lib/ui/Select.svelte';
+	import UserMenu from '$lib/ui/UserMenu.svelte';
 
 	type MediaField = (typeof MEDIA_FIELDS)[number];
 	import { ALBUM_MAX, albumOptions } from '$lib/templates/types';
@@ -147,7 +148,7 @@
 <svelte:head>
 	<title>编辑请帖 · {def.name}</title>
 	<meta name="robots" content="noindex, nofollow" />
-	<meta name="referrer" content="no-referrer" />
+	<meta name="referrer" content="same-origin" />
 </svelte:head>
 
 <div class="ed">
@@ -164,9 +165,9 @@
 		</div>
 		<span class={['save', saveState]} role="status" title={saveError}>{SAVE_TEXT[saveState]}{saveState === 'error' && saveError ? `：${saveError}` : ''}</span>
 		<div class="top-actions">
-			<a class="mine" href="/me" title="登录账号：{data.username}">我的请帖</a>
 			<a class="btn line" href="/edit/{data.key}/preview" target="_blank" rel="noopener">完整预览</a>
 			<button class="btn solid" type="button" disabled title="下一步开放">发布 · 即将开放</button>
+			<UserMenu viewer={data.viewer} />
 		</div>
 	</header>
 
@@ -489,16 +490,7 @@
 		align-items: center;
 		gap: 8px;
 	}
-	.mine {
-		margin-right: 8px;
-		color: var(--muted);
-		font-size: 14px;
-		text-decoration: none;
-		white-space: nowrap;
-	}
-	.mine:hover {
-		color: var(--ink);
-	}
+
 	.btn {
 		display: inline-flex;
 		align-items: center;

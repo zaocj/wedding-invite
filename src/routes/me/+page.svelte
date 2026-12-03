@@ -28,7 +28,7 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<PaperPage username={data.username} current="me">
+<PaperPage viewer={data.viewer} current="me">
 	<div class="head">
 		<div>
 			<p class="eyebrow">MY INVITATIONS</p>

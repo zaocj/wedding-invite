@@ -1,6 +1,6 @@
 import { desc, eq } from 'drizzle-orm';
 import { db, invitations } from '$lib/server/db';
-import { requireUser } from '$lib/server/auth';
+import { requireUser, viewerOf } from '$lib/server/auth';
 import { PRIVATE_HEADERS } from '$lib/server/drafts';
 import { getTemplate } from '$lib/templates/registry';
 import type { PageServerLoad } from './$types';
@@ -27,7 +27,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
 		.all();
 
 	return {
-		username: user.username,
+		viewer: viewerOf(user),
 		list: rows.map((r) => {
 			const d = r.data;
 			const names = [d.groom, d.bride].filter((s) => s?.trim()).join(' & ');

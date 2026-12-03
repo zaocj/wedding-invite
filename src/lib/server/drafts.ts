@@ -21,7 +21,7 @@ export const EDIT_KEY_RE = /^[A-Za-z0-9_-]{32}$/;
 export const PRIVATE_HEADERS = {
 	'cache-control': 'private, no-store',
 	'x-robots-tag': 'noindex, nofollow',
-	'referrer-policy': 'no-referrer'
+	'referrer-policy': 'same-origin'
 } as const;
 
 /** 32 位随机串，猜不到 */

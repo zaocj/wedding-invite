@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { db, users } from '$lib/server/db';
-import { createSession, hashPassword, passwordError, safeNext, usernameError } from '$lib/server/auth';
+import { createSession, hashPassword, nextUid, passwordError, safeNext, usernameError } from '$lib/server/auth';
 import { hit } from '$lib/server/rate-limit';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -35,7 +35,7 @@ export const actions: Actions = {
 		const id = crypto.randomUUID();
 		const passwordHash = await hashPassword(password);
 		try {
-			db.insert(users).values({ id, username, passwordHash, nickname: username }).run();
+			db.insert(users).values({ id, uid: nextUid(), username, passwordHash, nickname: username }).run();
 		} catch {
 			// 并发时两个人同时注册同一个账号，唯一索引会拦下后一个
 			return fail(400, { username, message: '这个账号已经有人用了，换一个吧' });

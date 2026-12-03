@@ -8,8 +8,11 @@
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual, type ScryptOptions } from 'node:crypto';
 import { redirect, type Cookies } from '@sveltejs/kit';
 import { dev } from '$app/environment';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { db, sessions, users } from './db';
+import type { Viewer } from '$lib/viewer';
+
+export type { Viewer };
 
 export const SESSION_COOKIE = 'wi_session';
 const DAY = 24 * 60 * 60 * 1000;
@@ -22,7 +25,28 @@ export const PASSWORD_MAX = 64;
 
 export interface AuthUser {
 	id: string;
+	/** 对外展示的用户编号 */
+	uid: number;
+	/** 登录账号 */
 	username: string;
+	/** 显示的姓名（没填时等于账号） */
+	name: string;
+}
+
+export const viewerOf = (u: AuthUser | null): Viewer | null => (u ? { uid: u.uid, username: u.username, name: u.name } : null);
+
+export const NAME_MAX = 20;
+/** 姓名：去掉首尾空格，1–20 个字 */
+export function nameError(n: string): string | null {
+	if (!n) return '姓名不能为空';
+	if ([...n].length > NAME_MAX) return `姓名最多 ${NAME_MAX} 个字`;
+	return null;
+}
+
+/** 新用户的 uid：现有最大值 + 1，从 100001 开始。Node 单进程、better-sqlite3 同步执行，不会并发撞号；真撞了唯一索引会报错 */
+export function nextUid(): number {
+	const row = db.select({ max: sql<number | null>`max(${users.uid})` }).from(users).get();
+	return Math.max(row?.max ?? 0, 100000) + 1;
 }
 
 /** 校验账号格式，返回错误文字；合法返回 null */
@@ -98,12 +122,12 @@ export function readSession(cookies: Cookies, write: boolean): AuthUser | null {
 	if (!token) return null;
 	const id = sha256(token);
 	const row = db
-		.select({ expiresAt: sessions.expiresAt, userId: users.id, username: users.username })
+		.select({ expiresAt: sessions.expiresAt, userId: users.id, username: users.username, uid: users.uid, nickname: users.nickname })
 		.from(sessions)
 		.innerJoin(users, eq(users.id, sessions.userId))
 		.where(eq(sessions.id, id))
 		.get();
-	if (!row || !row.username || row.expiresAt.getTime() <= Date.now()) {
+	if (!row || !row.username || row.uid === null || row.expiresAt.getTime() <= Date.now()) {
 		if (row) db.delete(sessions).where(eq(sessions.id, id)).run();
 		if (write) cookies.delete(SESSION_COOKIE, { path: '/' });
 		return null;
@@ -113,7 +137,7 @@ export function readSession(cookies: Cookies, write: boolean): AuthUser | null {
 		db.update(sessions).set({ expiresAt }).where(eq(sessions.id, id)).run();
 		setCookie(cookies, token, expiresAt);
 	}
-	return { id: row.userId, username: row.username };
+	return { id: row.userId, uid: row.uid, username: row.username, name: row.nickname?.trim() || row.username };
 }
 
 export function destroySession(cookies: Cookies) {

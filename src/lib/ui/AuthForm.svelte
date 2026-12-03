@@ -14,6 +14,8 @@
 	let { mode, next, form }: Props = $props();
 
 	let busy = $state(false);
+	/** 小眼睛：两个密码框一起切换明文 / 密文 */
+	let show = $state(false);
 	const isLogin = $derived(mode === 'login');
 	const q = $derived(next && next !== '/me' ? `?next=${encodeURIComponent(next)}` : '');
 </script>
@@ -46,22 +48,41 @@
 				required
 			/>
 		</label>
-		<label class="f">
-			<span>密码</span>
-			<input
-				name="password"
-				type="password"
-				autocomplete={isLogin ? 'current-password' : 'new-password'}
-				minlength="6"
-				maxlength="64"
-				placeholder={isLogin ? '' : '至少 6 位'}
-				required
-			/>
-		</label>
+		<div class="f">
+			<label for="af-password">密码</label>
+			<div class="pw">
+				<input
+					id="af-password"
+					name="password"
+					type={show ? 'text' : 'password'}
+					autocomplete={isLogin ? 'current-password' : 'new-password'}
+					autocapitalize="off"
+					spellcheck="false"
+					minlength="6"
+					maxlength="64"
+					placeholder={isLogin ? '' : '至少 6 位'}
+					required
+				/>
+				<button
+					class="eye"
+					type="button"
+					aria-label={show ? '隐藏密码' : '显示密码'}
+					aria-pressed={show}
+					title={show ? '隐藏密码' : '显示密码'}
+					onclick={() => (show = !show)}
+				>
+					{#if show}
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+					{:else}
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.9 3.8M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18" /></svg>
+					{/if}
+				</button>
+			</div>
+		</div>
 		{#if !isLogin}
 			<label class="f">
 				<span>再输一次密码</span>
-				<input name="password2" type="password" autocomplete="new-password" minlength="6" maxlength="64" required />
+				<input name="password2" type={show ? 'text' : 'password'} autocomplete="new-password" autocapitalize="off" spellcheck="false" minlength="6" maxlength="64" required />
 			</label>
 		{/if}
 		{#if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
@@ -101,7 +122,8 @@
 		display: grid;
 		gap: 6px;
 	}
-	.f span {
+	.f span,
+	.f > label {
 		font-size: 13px;
 		color: var(--muted);
 	}
@@ -121,6 +143,43 @@
 		outline: none;
 		border-color: var(--accent);
 		box-shadow: 0 0 0 3px rgba(163, 58, 44, 0.15);
+	}
+	.pw {
+		position: relative;
+	}
+	.pw input {
+		padding-right: 46px;
+	}
+	.eye {
+		position: absolute;
+		top: 0;
+		right: 0;
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--muted);
+		cursor: pointer;
+	}
+	.eye:hover {
+		color: var(--ink);
+	}
+	.eye:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: -6px;
+		border-radius: 10px;
+	}
+	.eye svg {
+		width: 20px;
+		height: 20px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.7;
+		stroke-linecap: round;
+		stroke-linejoin: round;
 	}
 	.err {
 		margin: 0;

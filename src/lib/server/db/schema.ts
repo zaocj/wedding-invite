@@ -12,7 +12,10 @@ const updatedAt = () =>
 		.$onUpdate(() => new Date());
 
 export const users = sqliteTable('users', {
-	id: text('id').primaryKey(), // crypto.randomUUID()
+	id: text('id').primaryKey(), // crypto.randomUUID()，内部关联用
+	/** 对外展示的用户编号，从 100001 开始递增，注册时分配（auth.ts 的 nextUid）。账号名只用来登录 */
+	uid: integer('uid').unique(),
+	/** 显示的姓名，用户可以在顶栏菜单「编辑资料」里改；注册时默认等于账号名 */
 	nickname: text('nickname'),
 	phone: text('phone').unique(), // 手机号登录以后再做，先留着
 	/** 登录账号：小写字母 / 数字 / 下划线，3–20 位，存小写，唯一。旧数据和访客用户为空 */

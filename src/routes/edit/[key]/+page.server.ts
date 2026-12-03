@@ -1,4 +1,5 @@
 import { draftForPage, PRIVATE_HEADERS } from '$lib/server/drafts';
+import { viewerOf } from '$lib/server/auth';
 import { templates } from '$lib/templates/registry';
 import type { PageServerLoad } from './$types';
 
@@ -9,7 +10,7 @@ export const load: PageServerLoad = async ({ params, setHeaders, locals, url }) 
 
 	return {
 		key: params.key,
-		username: locals.user!.username,
+		viewer: viewerOf(locals.user)!,
 		templateId: inv.templateId,
 		draft: inv.data,
 		status: inv.status,

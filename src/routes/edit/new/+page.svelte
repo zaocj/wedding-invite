@@ -10,7 +10,7 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<PaperPage username={data.username} width="narrow">
+<PaperPage viewer={data.viewer} width="narrow">
 	<div class="card">
 		<img src="/plaza/{data.template.id}.webp" alt="" />
 		<h1>用「{data.template.name}」做一份请帖</h1>

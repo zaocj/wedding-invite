@@ -1,6 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import { createDraft } from '$lib/server/drafts';
-import { requireUser } from '$lib/server/auth';
+import { requireUser, viewerOf } from '$lib/server/auth';
 import { hit } from '$lib/server/rate-limit';
 import { getTemplate } from '$lib/templates/registry';
 import { TEMPLATE_RULES } from '$lib/templates/rules';
@@ -18,7 +18,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const user = requireUser(locals.user, url);
 	const t = getTemplate(url.searchParams.get('t') ?? '');
 	if (!t) redirect(303, '/#list');
-	return { username: user.username, template: { id: t.id, name: t.name, description: t.description } };
+	return { viewer: viewerOf(user), template: { id: t.id, name: t.name, description: t.description } };
 };
 
 export const actions: Actions = {

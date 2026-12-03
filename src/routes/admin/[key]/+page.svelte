@@ -103,7 +103,7 @@
 <svelte:head>
 	<title>回执 · {data.invitation.couple} · {data.invitation.audience}</title>
 	<meta name="robots" content="noindex, nofollow" />
-	<meta name="referrer" content="no-referrer" />
+	<meta name="referrer" content="same-origin" />
 </svelte:head>
 
 <main class="page">

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ICP_URL, icpNumber } from '$lib/site';
 	import { fontCssUrls } from '$lib/media';
+	import SiteHeader from '$lib/ui/SiteHeader.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -34,17 +35,7 @@
 </svelte:head>
 
 <div class="page">
-	<header class="top">
-		<div class="wrap bar">
-			<a class="brand" href="/">M · 喜帖</a>
-			<nav class="nav" aria-label="主导航">
-				<a href="/" aria-current="page">模板广场</a>
-				<a href="#how">怎么做</a>
-				<a href="/me">我的请帖</a>
-				<a class="login" href="/login">登录 / 注册</a>
-			</nav>
-		</div>
-	</header>
+	<SiteHeader viewer={data.viewer} current="plaza" />
 
 	<section class="wrap hero">
 		<div class="hero-text">
@@ -138,53 +129,6 @@
 		margin: 0 auto;
 		padding-left: 32px;
 		padding-right: 32px;
-	}
-
-	/* 顶栏 */
-	.top {
-		border-bottom: 1px solid var(--rule);
-	}
-	.bar {
-		height: 72px;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 24px;
-	}
-	.brand {
-		font-family: var(--serif);
-		font-weight: 700;
-		font-size: 20px;
-		letter-spacing: 0.08em;
-		text-decoration: none;
-	}
-	.nav {
-		display: flex;
-		align-items: center;
-		gap: 32px;
-		height: 100%;
-		font-size: 15px;
-	}
-	.nav a {
-		display: flex;
-		align-items: center;
-		height: 100%;
-		text-decoration: none;
-		color: var(--muted);
-		border-bottom: 2px solid transparent;
-		box-sizing: border-box;
-	}
-	.nav a.login {
-		height: 36px;
-		padding: 0 18px;
-		border: 1px solid var(--ink);
-		border-radius: 999px;
-		color: var(--ink);
-	}
-	.nav a[aria-current='page'] {
-		color: var(--ink);
-		font-weight: 600;
-		border-bottom-color: var(--ink);
 	}
 
 	/* 首屏：左文字，右三台手机 */
@@ -467,13 +411,6 @@
 		.wrap {
 			padding-left: 20px;
 			padding-right: 20px;
-		}
-		.bar {
-			height: 60px;
-		}
-		.nav {
-			gap: 20px;
-			font-size: 14px;
 		}
 		.hero {
 			padding-top: 32px;
