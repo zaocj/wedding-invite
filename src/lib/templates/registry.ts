@@ -202,24 +202,24 @@ export const templates: TemplateDef[] = [
 	{
 		id: 'boarding',
 		name: '海岛登机牌',
-		description: '小飞机拉着你们的名字飞过，登机牌一格格打印出来，盖章、撕下存根就登机',
+		description: '卡通大飞机载着你们的名字飞来，航空信封落下翻开成登机牌，盖章、撕下存根就登机',
 		component: Boarding,
 		fields: [...COMMON, 'city', 'receptionTime', 'lunar', 'coverPhoto'],
 		...rule('boarding'),
 		galleryMax: 8,
 		themeColor: '#8fd8f2',
-		plaza: { order: 14, tint: '#d4f0f8', highlights: ['登机牌开屏', '翻牌倒计时', '邮票相册', '值机回执'] }
+		plaza: { order: 14, tint: '#d4f0f8', highlights: ['卡通飞机开屏', '翻牌倒计时', '邮票相册', '值机回执'] }
 	},
 	{
 		id: 'sunflower',
 		name: '向日葵田',
-		description: '太阳从山后升起，整片向日葵依次抬头转向太阳，轻触走进花田',
+		description: '蓝天下一朵大向日葵一瓣瓣绽放，身后整片花田冒出来，轻触推进花心',
 		component: Sunflower,
 		fields: [...COMMON, 'city', 'receptionTime', 'lunar', 'coverPhoto'],
 		...rule('sunflower'),
 		galleryMax: 8,
 		themeColor: '#ffe7a0',
-		plaza: { order: 15, tint: '#fff0c2', highlights: ['日出开屏', '花田抬头', '相册 8 张', '回执'] }
+		plaza: { order: 15, tint: '#fff0c2', highlights: ['花朵绽放开屏', '向日葵花田', '相册 8 张', '回执'] }
 	}
 ];
 
