@@ -14,6 +14,8 @@ const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/M
 const PORT = 9335;
 // 开屏没点开前几乎是空白的模板：先点一下，截「开花」后的画面
 const TAP_FIRST = new Set(['watercolor']);
+// 开屏是一段较长动画的模板：多等一会，截动画播完后的画面（毫秒）
+const WAIT = { bloom: 5400, vinyl: 4300, cinema: 5600 };
 
 // 不 import registry.ts（它引用 .svelte）：从源码里读出模板 id
 const ids =
@@ -57,7 +59,7 @@ try {
 	await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 	for (const id of ids) {
 		await send('Page.navigate', { url: `${BASE}/templates/${id}` });
-		await sleep(3000); // 等字体和开屏动画
+		await sleep(WAIT[id] ?? 3000); // 等字体和开屏动画
 		if (TAP_FIRST.has(id)) {
 			await send('Runtime.evaluate', { expression: "document.querySelector('[data-cover]').click()" });
 			await sleep(4200);

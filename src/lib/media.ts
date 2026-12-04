@@ -45,6 +45,15 @@ function warnNoBase() {
 	console.warn('[media] 没有配置 PUBLIC_MEDIA_BASE_URL，COS 对象键无法拼成网址，图片和音乐会显示为空。见 docs/ENV.md');
 }
 
+/**
+ * 模板自带的装饰图（如鲜花素材），放在 COS `decor/` 下，所有请帖共用，由站长上传，用户上传不会写到这里。
+ * key 是 decor/ 后面的部分，如 `flowers/rose-red.webp`。w = 让数据万象按宽度缩图（透明 webp 缩完仍是 webp）。
+ */
+export function decorUrl(key: string, w = 0, base = env.PUBLIC_MEDIA_BASE_URL ?? ''): string {
+	const url = mediaUrl(`decor/${key}`, 'raw', base);
+	return url && w ? `${url}?imageMogr2/thumbnail/${w}x/format/webp` : url;
+}
+
 /** 媒体域名（如 https://image.minvitation.site），给 <link rel="preconnect"> 用；没配时返回 '' */
 export function mediaOrigin(base = env.PUBLIC_MEDIA_BASE_URL ?? ''): string {
 	try {

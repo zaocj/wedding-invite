@@ -12,5 +12,7 @@ node_modules
 /data/invitations/
 # 本地拉取的 Google Fonts 分片（上传到 COS 用，不进 git）
 /data/fonts/
+/data/decor/
+/data/flowers-src/
 .DS_Store
 vite.config.*.timestamp-*

@@ -120,6 +120,17 @@ export const SAMPLE_EDITORIAL: InvitationData = {
 	]
 };
 
+export const SAMPLE_VINYL: InvitationData = {
+	...SAMPLE_EDITORIAL,
+	tagline: '我们的婚礼'
+};
+
+export const SAMPLE_CINEMA: InvitationData = {
+	...SAMPLE_EDITORIAL,
+	tagline: '我们结婚了',
+	gallery: ['初见', '一起散步', '靠近一点', '走向你', '小默契', '我们'].map((caption) => ({ url: '', caption }))
+};
+
 /** 某个模板的示例数据：父母版用男方父母视角并带署名；水彩、信封甜心、森系用各自原稿的文案；其它模板用 SAMPLE */
 export function sampleFor(templateId: string): InvitationData {
 	if (templateId === 'parents-classic') return { ...SAMPLE, audience: 'groom-parents', hosts: SAMPLE_HOSTS };
@@ -128,5 +139,8 @@ export function sampleFor(templateId: string): InvitationData {
 	if (templateId === 'forest-natural') return SAMPLE_FOREST;
 	if (templateId === 'ink-wash') return SAMPLE_INK;
 	if (templateId === 'editorial') return SAMPLE_EDITORIAL;
+	if (templateId === 'bloom') return { ...SAMPLE_EDITORIAL, tagline: '' };
+	if (templateId === 'vinyl') return SAMPLE_VINYL;
+	if (templateId === 'cinema') return SAMPLE_CINEMA;
 	return SAMPLE;
 }

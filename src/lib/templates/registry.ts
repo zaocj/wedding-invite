@@ -11,6 +11,9 @@ import SweetEnvelope from './SweetEnvelope.svelte';
 import ForestNatural from './ForestNatural.svelte';
 import InkWash from './InkWash.svelte';
 import Editorial from './Editorial.svelte';
+import Bloom from './Bloom.svelte';
+import Vinyl from './Vinyl.svelte';
+import Cinema from './Cinema.svelte';
 
 /** 编辑器根据这个清单决定显示哪些表单项 */
 export type FieldKey = keyof InvitationData;
@@ -158,6 +161,41 @@ export const templates: TemplateDef[] = [
 		themeColor: '#f4f1ea',
 		plaza: { order: 10, tint: '#e9e5dc', highlights: ['封面翻页', '杂志排版', '相册 9 张', '回执'] },
 		labels: { tagline: { label: '封面大标题', placeholder: '如 我们结婚了' } }
+	},
+	{
+		id: 'bloom',
+		name: '繁花',
+		description: '暗夜里的一束玫瑰：金线拱门、四角玫瑰长出、花瓣飘落，轻触拆开花束',
+		component: Bloom,
+		fields: [...COMMON, 'city', 'receptionTime', 'lunar', 'coverPhoto'],
+		...rule('bloom'),
+		galleryMax: 8,
+		themeColor: '#16120e',
+		plaza: { order: 11, tint: '#2a221b', highlights: ['玫瑰开屏', '花瓣飘落', '相册 8 张', '回执'] }
+	},
+	{
+		id: 'vinyl',
+		name: '黑胶唱片',
+		description: '唱片从封套里滑出、转起来，轻触放下唱针，音乐随之响起',
+		component: Vinyl,
+		fields: [...COMMON, 'city', 'receptionTime', 'coverPhoto', 'tagline'],
+		...rule('vinyl'),
+		galleryMax: 8,
+		themeColor: '#ece4d6',
+		plaza: { order: 12, tint: '#e4d9c6', highlights: ['唱针开屏', '曲目单流程', '相册 8 张', '点歌回执'] },
+		labels: { tagline: { label: '唱片名', placeholder: '如 我们的婚礼' } }
+	},
+	{
+		id: 'cinema',
+		name: '港风电影',
+		description: '胶片倒数 3-2-1、片头字幕、黑边拉开，把婚礼拍成一部港片',
+		component: Cinema,
+		fields: [...COMMON, 'city', 'receptionTime', 'coverPhoto', 'tagline'],
+		...rule('cinema'),
+		galleryMax: 9,
+		themeColor: '#0e0c0a',
+		plaza: { order: 13, tint: '#1f1a15', highlights: ['片头开屏', '字幕台词', '剧照胶片', '电影票回执'] },
+		labels: { tagline: { label: '片名', placeholder: '如 我们结婚了' } }
 	}
 ];
 
