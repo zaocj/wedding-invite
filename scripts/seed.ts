@@ -22,7 +22,7 @@ import { SAMPLE, SAMPLE_HOSTS, STORY, sampleFor } from '../src/lib/templates/sam
 if (existsSync('.env')) process.loadEnvFile('.env');
 
 // 不直接 import registry.ts（它引用了 .svelte 文件，tsx 跑不了），新增模板时同步这里
-const templates = ['polaroid', 'envelope', 'garden-light', 'couple-classic', 'parents-classic', 'watercolor', 'sweet-envelope', 'forest-natural', 'ink-wash', 'editorial', 'bloom', 'vinyl', 'cinema', 'lemon', 'boarding', 'sunflower'];
+const templates = ['polaroid', 'envelope', 'garden-light', 'couple-classic', 'parents-classic', 'watercolor', 'sweet-envelope', 'forest-natural', 'ink-wash', 'editorial', 'bloom', 'vinyl', 'cinema', 'boarding', 'sunflower'];
 
 const { db, sqlite } = createDb();
 
