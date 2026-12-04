@@ -57,7 +57,7 @@
 
 	/** 拼版：每 3 张一组，第 1 张通栏横图，后 2 张并排竖图；最后落单的竖图也改成通栏 */
 	const wide = (i: number) => i % 3 === 0 || (i % 3 === 1 && i === gallery.length - 1);
-	const tone = (i: number) => ['#d8cfc0', '#c9bfae', '#e0d8cb', '#bfb4a2'][i % 4];
+	const tone = (i: number) => ['#d6cdbf', '#cfc6b7'][i % 2];
 	const capOf = (p: Photo) => (album.captions ? p.title || p.caption || '' : '');
 
 	/** 封面条形码：由日期和姓名算出来的固定条纹 */
@@ -240,7 +240,7 @@
 			<section class="sec" id="ed-rsvp">
 				{@render kicker('rsvp', 'RSVP', '读者回执')}
 				<div class="card rv">
-					<p class="cut">✂ - - - - 沿虚线剪下，寄回编辑部 - - - -</p>
+					<p class="cut">沿虚线剪下 · 寄回编辑部</p>
 					<form
 						method="post"
 						action="/api/rsvp"
@@ -360,8 +360,8 @@
 	}
 	.cv-ph {
 		background:
-			radial-gradient(circle at 70% 38%, rgba(255, 244, 224, 0.55), transparent 42%),
-			linear-gradient(165deg, #d8cdbb 0%, #ad9e88 55%, #776a58 100%);
+			radial-gradient(circle at 70% 38%, rgba(255, 244, 224, 0.22), transparent 50%),
+			linear-gradient(175deg, #b9ad9a 0%, #9a8c78 60%, #6f6354 100%);
 		overflow: hidden;
 	}
 	.cv-ph span {
@@ -370,7 +370,7 @@
 		top: 18%;
 		font: italic 500 min(120vw, 560px) / 0.8 var(--latin);
 		font-feature-settings: 'lnum' 1;
-		color: rgba(255, 255, 255, 0.22);
+		color: rgba(255, 255, 255, 0.1);
 	}
 	.cv-shade {
 		position: absolute;
@@ -384,8 +384,8 @@
 		top: calc(18px + env(safe-area-inset-top, 0px));
 		display: flex;
 		justify-content: space-between;
-		font: 500 10px/1 var(--sans);
-		letter-spacing: 0.18em;
+		font: 500 11px/1 var(--sans);
+		letter-spacing: 0.12em;
 	}
 	.cv-mast {
 		position: absolute;
@@ -395,7 +395,7 @@
 		text-align: center;
 		font: 500 31vw/0.9 var(--latin);
 		font-feature-settings: 'lnum' 1;
-		letter-spacing: 0.02em;
+		letter-spacing: 0;
 	}
 	.cv-sub {
 		position: absolute;
@@ -421,6 +421,7 @@
 		text-align: right;
 		font: 600 13px/1.5 var(--cn);
 		letter-spacing: 0.1em;
+		text-shadow: 0 1px 10px rgba(0, 0, 0, 0.28);
 	}
 	.cv-side li + li {
 		margin-top: 12px;
@@ -440,16 +441,15 @@
 	}
 	.tag {
 		display: inline-block;
-		padding: 3px 8px;
-		background: var(--red);
+		padding: 0 0 5px;
+		border-bottom: 1px solid currentColor;
 		font: 600 11px/1.4 var(--sans);
-		letter-spacing: 0.2em;
+		letter-spacing: 0.3em;
 	}
 	.cv-h {
 		margin-top: 10px;
-		font: 900 33px/1.22 var(--cn);
+		font: 700 30px/1.3 var(--cn);
 		letter-spacing: 0.02em;
-		text-shadow: 0 2px 16px rgba(0, 0, 0, 0.2);
 	}
 	.cv-s {
 		margin-top: 10px;
@@ -461,9 +461,9 @@
 		position: absolute;
 		right: 20px;
 		bottom: calc(92px + env(safe-area-inset-bottom, 0px));
-		width: 70px;
+		width: 56px;
 		padding: 5px 6px 2px;
-		background: #fff;
+		background: rgba(255, 255, 255, 0.92);
 		color: #111;
 		text-align: center;
 	}
@@ -554,7 +554,7 @@
 	.toc-cn {
 		margin-top: 12px;
 		padding-bottom: 18px;
-		border-bottom: 3px solid var(--ink);
+		border-bottom: 2px solid var(--ink);
 		font: 500 13px/1.6 var(--sans);
 		letter-spacing: 0.12em;
 		color: var(--mute);
@@ -604,14 +604,16 @@
 	}
 	.toc-ed {
 		margin-top: auto;
-		padding-top: 28px;
-		font: 500 11px/1.6 var(--sans);
+		padding-top: 14px;
+		border-top: 1px solid var(--line);
+		font: 500 12px/1.6 var(--sans);
 		letter-spacing: 0.2em;
 		color: var(--mute);
 	}
 	.toc-ed i {
 		font: italic 500 18px var(--latin);
 		font-feature-settings: 'lnum' 1;
+		font-synthesis: none;
 		color: var(--ink);
 		letter-spacing: 0.02em;
 		margin-left: 6px;
@@ -625,9 +627,9 @@
 		display: flex;
 		align-items: flex-end;
 		gap: 14px;
-		padding-bottom: 12px;
+		padding-bottom: 14px;
 		margin-bottom: 30px;
-		border-bottom: 3px solid currentColor;
+		border-bottom: 1px solid currentColor;
 	}
 	.kk b {
 		font: 500 58px/0.8 var(--latin);
@@ -640,7 +642,7 @@
 	}
 	.kk i {
 		display: block;
-		font: 900 22px/1.3 var(--cn);
+		font: 700 20px/1.3 var(--cn);
 		font-style: normal;
 		letter-spacing: 0.12em;
 	}
@@ -649,7 +651,7 @@
 	.quote {
 		position: relative;
 		padding-top: 30px;
-		font: 900 24px/1.55 var(--cn);
+		font: 600 22px/1.65 var(--cn);
 		letter-spacing: 0.02em;
 	}
 	.quote::before {
@@ -657,9 +659,9 @@
 		position: absolute;
 		left: -4px;
 		top: -14px;
-		font: 500 88px/1 var(--latin);
+		font: 500 64px/1 var(--latin);
 		font-feature-settings: 'lnum' 1;
-		color: var(--red);
+		color: var(--line);
 	}
 	.body {
 		margin-top: 22px;
@@ -671,15 +673,17 @@
 	}
 	.drop::first-letter {
 		float: left;
-		margin: 6px 8px 0 0;
-		font: 900 46px/1 var(--cn);
-		color: var(--red);
+		margin: 4px 10px 0 0;
+		font: 600 44px/1 var(--cn);
+		color: var(--ink);
 	}
 	.sig {
 		margin-top: 24px;
 		text-align: right;
 		font: italic 500 22px var(--latin);
 		font-feature-settings: 'lnum' 1;
+		/* 汉字没有斜体：别让浏览器合成伪斜体，只让 & 和 — 用 Cormorant 斜体（要写在 font 简写后面） */
+		font-synthesis: none;
 	}
 
 	/* 那一天 */
@@ -706,21 +710,22 @@
 	}
 	.cd {
 		margin-top: 26px;
-		padding: 14px 18px;
-		background: var(--ink);
-		color: var(--paper);
+		padding: 14px 0;
+		border-top: 1px solid var(--ink);
+		border-bottom: 1px solid var(--line);
+		color: var(--ink);
 		font: 500 13px/1.6 var(--sans);
 		letter-spacing: 0.2em;
 	}
 	.cd b {
 		font: 500 34px/1 var(--latin);
 		font-feature-settings: 'lnum' 1;
-		color: #f0a08f;
+		color: var(--red);
 		letter-spacing: 0;
 		margin: 0 4px;
 	}
 	.cdt {
-		font: 900 17px/1.6 var(--cn);
+		font: 700 17px/1.6 var(--cn);
 		letter-spacing: 0.1em;
 	}
 	.cdt:empty {
@@ -794,8 +799,8 @@
 		place-items: center;
 		font: italic 500 18px var(--latin);
 		font-feature-settings: 'lnum' 1;
-		letter-spacing: 0.3em;
-		color: rgba(255, 255, 255, 0.75);
+		letter-spacing: 0.4em;
+		color: rgba(255, 255, 255, 0.6);
 	}
 	.fig figcaption {
 		display: flex;
@@ -821,14 +826,25 @@
 
 	/* 地点：反白整版 */
 	.venue {
-		background: var(--ink);
+		background: #2a2622;
 		color: var(--paper);
 	}
+	.venue .kk {
+		border-bottom-color: rgba(244, 241, 234, 0.5);
+	}
 	.venue .kk b {
-		color: #f0a08f;
+		color: rgba(244, 241, 234, 0.55);
+	}
+	.venue .btn.red {
+		border-color: var(--paper);
+		background: var(--paper);
+		color: var(--ink);
+	}
+	.venue .btn.line {
+		border-color: rgba(244, 241, 234, 0.45);
 	}
 	.vn {
-		font: 900 34px/1.3 var(--cn);
+		font: 700 30px/1.35 var(--cn);
 		letter-spacing: 0.04em;
 	}
 	.va {
@@ -877,18 +893,24 @@
 
 	/* 读者回执 */
 	.card {
-		padding: 22px 20px 26px;
-		background: #fff;
-		border: 1px dashed #9b958a;
+		padding: 0;
+		background: transparent;
 	}
 	.cut {
-		margin-bottom: 18px;
-		text-align: center;
-		font: 500 11px/1 var(--sans);
-		letter-spacing: 0.1em;
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		margin-bottom: 22px;
+		font: 400 12px/1 var(--sans);
+		letter-spacing: 0.12em;
 		color: var(--mute);
 		white-space: nowrap;
-		overflow: hidden;
+	}
+	.cut::before,
+	.cut::after {
+		content: '';
+		flex: 1;
+		border-top: 1px dashed var(--line);
 	}
 	form {
 		display: grid;
@@ -896,30 +918,37 @@
 	}
 	.f label {
 		display: block;
-		font: 600 11px/1.4 var(--sans);
-		letter-spacing: 0.18em;
+		font: 500 12px/1.4 var(--sans);
+		letter-spacing: 0.12em;
 	}
 	.f input,
 	.f select,
 	.f textarea {
 		width: 100%;
 		margin-top: 6px;
-		padding: 10px 12px;
-		border: 1.5px solid var(--ink);
+		padding: 10px 0;
+		border: 0;
+		border-bottom: 1px solid var(--ink);
 		border-radius: 0;
-		background: var(--paper);
+		background: transparent;
 		color: var(--ink);
 		font: 400 16px/1.5 var(--cn);
 		resize: none;
 	}
 	.f select {
 		min-height: 46px;
+		/* 仍是原生下拉（宾客回执的规定），只把系统箭头换成细线箭头 */
+		-webkit-appearance: none;
+		appearance: none;
+		padding-right: 20px;
+		background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23161513' stroke-width='1'/%3E%3C/svg%3E") right 2px center / 10px 6px no-repeat;
 	}
 	.f input:focus-visible,
 	.f select:focus-visible,
 	.f textarea:focus-visible {
-		outline: 2px solid var(--red);
-		outline-offset: 1px;
+		outline: none;
+		border-bottom-color: var(--red);
+		box-shadow: 0 1px 0 var(--red);
 	}
 	.send {
 		width: 100%;
@@ -929,14 +958,14 @@
 	}
 	.ok {
 		display: none;
-		font: 900 20px/1.7 var(--cn);
+		font: 700 20px/1.7 var(--cn);
 		color: var(--red);
 	}
 
 	/* 封底 */
 	footer {
 		padding: 72px 22px 80px;
-		border-top: 3px solid var(--ink);
+		border-top: 1px solid var(--ink);
 		margin: 0 22px;
 		padding-left: 0;
 		padding-right: 0;

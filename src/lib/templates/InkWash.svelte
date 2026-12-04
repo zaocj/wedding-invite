@@ -135,7 +135,7 @@
 			<p class="cv-dt">{t.dateCn}</p>
 			<span class="cv-seal">{seal}</span>
 			{@render hills('cv-hl')}
-			<p class="cv-tap">轻 触 展 卷</p>
+			<p class="cv-tap">轻触展卷</p>
 			<i class="cv-rod"></i>
 		</div>
 
@@ -146,7 +146,7 @@
 
 	<main>
 		<section class="hero">
-			<p class="h-k rs" style="--d:.2s">嘉 礼 · {t.Y || ''}</p>
+			<p class="h-k rs" style="--d:.2s">嘉礼 · {t.Y || ''}</p>
 			<figure class="axis rs" style="--d:.45s">
 				<i class="rod"></i>
 				<div class="silk">
@@ -166,7 +166,7 @@
 		</section>
 
 		<section class="blk">
-			{@render head('letter', '请 柬')}
+			{@render head('letter', '请柬')}
 			<div class={['letter', 'rv', vertical && 'v']}>
 				{#each letter as line, i (i)}<p>{line}</p>{/each}
 				<p class="sign">{data.groom} {data.bride} 敬邀</p>
@@ -174,7 +174,7 @@
 		</section>
 
 		<section class="blk">
-			{@render head('day', '吉 期')}
+			{@render head('day', '吉期')}
 			<div class="day rv">
 				<p class="d-y">{yearCn}</p>
 				<p class="d-md">{t.monthDayZh}</p>
@@ -189,7 +189,7 @@
 
 		{#if gallery.length}
 			<section class="blk gal">
-				{@render head('album', '画 卷')}
+				{@render head('album', '画卷')}
 				{#if album.style === 'carousel'}
 					<div
 						class="scroll rv"
@@ -232,7 +232,7 @@
 		{/if}
 
 		<section class="blk">
-			{@render head('venue', '宴 设')}
+			{@render head('venue', '宴设')}
 			<div class="ven rv">
 				<p class="vn">{data.venue}</p>
 				<p class="va">{data.city && !data.address.includes(data.city) ? `${data.city} · ${data.address}` : data.address}</p>
@@ -246,7 +246,7 @@
 
 		{#if data.schedule.length}
 			<section class="blk">
-				{@render head('flow', '流 程')}
+				{@render head('flow', '流程')}
 				<ol class="flow rv">
 					{#each data.schedule as s, i (i)}
 						<li>
@@ -260,7 +260,7 @@
 
 		{#if data.rsvp}
 			<section class="blk" id="rsvp">
-				{@render head('rsvp', '回 帖')}
+				{@render head('rsvp', '回帖')}
 				<form
 					class="rv"
 					method="post"
@@ -272,9 +272,9 @@
 					data-ok-no="{'{name}'}，心意已领，谢谢你告诉我们"
 				>
 					<input type="hidden" name="invitationId" value={invitationId} />
-					<div class="f"><label for="iw-n">尊 姓 大 名</label><input id="iw-n" name="name" type="text" maxlength="40" required /></div>
+					<div class="f"><label for="iw-n">尊姓大名</label><input id="iw-n" name="name" type="text" maxlength="40" required /></div>
 					<div class="f">
-						<label for="iw-c">同 行 几 位</label>
+						<label for="iw-c">同行几位</label>
 						<select id="iw-c" name="guests">
 							<option value="1">一位</option>
 							<option value="2">两位</option>
@@ -284,8 +284,8 @@
 							<option value="0">此番不克前来</option>
 						</select>
 					</div>
-					<div class="f"><label for="iw-w">留 言</label><textarea id="iw-w" name="message" rows="2" maxlength="500"></textarea></div>
-					<button class="btn red send" type="submit">呈 · 回 帖</button>
+					<div class="f"><label for="iw-w">留言</label><textarea id="iw-w" name="message" rows="2" maxlength="500"></textarea></div>
+					<button class="btn red send" type="submit">呈回帖</button>
 				</form>
 				<p id="iw-ok" class="ok" role="status"></p>
 			</section>
@@ -383,14 +383,7 @@
 		height: 64vw;
 		margin-left: -32vw;
 		border-radius: 50%;
-		background: radial-gradient(circle, #e4d8c1 0 52%, rgba(228, 216, 193, 0) 71%);
-		animation: glow 6s ease-in-out infinite alternate;
-	}
-	@keyframes glow {
-		to {
-			transform: scale(1.04);
-			opacity: 0.85;
-		}
+		background: radial-gradient(circle, rgba(226, 214, 191, 0.6) 0 30%, rgba(226, 214, 191, 0) 68%);
 	}
 	.cv-nm {
 		position: absolute;
@@ -418,8 +411,8 @@
 	}
 	.cv-dt {
 		position: absolute;
-		left: 30px;
-		top: calc(40px + env(safe-area-inset-top, 0px));
+		left: 28px;
+		top: calc(45px + env(safe-area-inset-top, 0px));
 		writing-mode: vertical-rl;
 		font-size: 13px;
 		letter-spacing: 0.4em;
@@ -428,14 +421,17 @@
 	.cv-seal {
 		position: absolute;
 		left: 50%;
-		top: 58%;
-		margin-left: -23px;
+		top: 49%;
+		margin-left: -78px;
+		width: 34px;
+		height: 34px;
+		font-size: 20px;
 		opacity: 0;
-		transform: scale(2.2) rotate(-8deg);
+		transform: scale(2.2) rotate(-6deg);
 	}
 	#iw-cv:global(.open) .cv-seal {
-		opacity: 1;
-		transform: rotate(-4deg);
+		opacity: 0.9;
+		transform: rotate(-1deg);
 		transition:
 			opacity 0.18s,
 			transform 0.38s cubic-bezier(0.3, 1.6, 0.5, 1);
@@ -455,8 +451,8 @@
 		bottom: calc(52px + env(safe-area-inset-bottom, 0px));
 		text-align: center;
 		font-size: 14px;
-		letter-spacing: 0.6em;
-		padding-left: 0.6em;
+		letter-spacing: 0.3em;
+		padding-left: 0.3em;
 		color: #f3eee4;
 		animation: breathe 2.4s ease-in-out infinite;
 	}
@@ -487,11 +483,12 @@
 		place-items: center;
 		width: 46px;
 		height: 46px;
-		border-radius: 4px;
-		background: var(--red);
+		border-radius: 2px;
+		background: #b04a38;
 		color: #f6ece2;
 		font: 400 26px/1 var(--brush);
-		box-shadow: inset 0 0 0 2px rgba(246, 236, 226, 0.25);
+		mix-blend-mode: multiply;
+		opacity: 0.9;
 	}
 
 	/* ---------- 首屏：立轴 + 姓名 ---------- */
@@ -524,9 +521,9 @@
 	}
 	.h-k {
 		font-size: 12px;
-		letter-spacing: 0.6em;
+		letter-spacing: 0.32em;
 		color: var(--mute);
-		margin-bottom: 26px;
+		margin-bottom: 34px;
 	}
 	.axis {
 		position: relative;
@@ -539,23 +536,24 @@
 		content: '';
 		position: absolute;
 		left: 50%;
-		top: -26px;
-		width: 60px;
-		height: 26px;
-		margin-left: -30px;
+		top: -30px;
+		width: 132px;
+		height: 30px;
+		margin-left: -66px;
+		/* Λ 形：顶点在中间，两端落在天杆两头（渐变 50% 处的线连的是另外两个角，所以方向和直觉相反） */
 		background:
-			linear-gradient(to top right, transparent calc(50% - 0.7px), #6b5444 50%, transparent calc(50% + 0.7px)) 0 0 / 50% 100% no-repeat,
-			linear-gradient(to top left, transparent calc(50% - 0.7px), #6b5444 50%, transparent calc(50% + 0.7px)) 100% 0 / 50% 100% no-repeat;
+			linear-gradient(to top left, transparent calc(50% - 0.6px), #6b5444 50%, transparent calc(50% + 0.6px)) 0 0 / 50% 100% no-repeat,
+			linear-gradient(to top right, transparent calc(50% - 0.6px), #6b5444 50%, transparent calc(50% + 0.6px)) 100% 0 / 50% 100% no-repeat;
 	}
 	.rod {
 		display: block;
-		height: 10px;
+		height: 8px;
 		margin: 0 -10px;
-		border-radius: 5px;
+		border-radius: 2px;
 		background: linear-gradient(#6a5040, #2c2019 70%);
 	}
 	.silk {
-		padding: 16px 14px 34px;
+		padding: 38px 12px 20px;
 		background: #e2d5bd;
 		box-shadow: inset 0 0 0 1px rgba(110, 90, 60, 0.18);
 	}
@@ -564,7 +562,7 @@
 		aspect-ratio: 3 / 4;
 		overflow: hidden;
 		background: #efe8da;
-		box-shadow: 0 0 0 1px rgba(36, 34, 30, 0.35);
+		box-shadow: 0 0 0 1px rgba(110, 90, 60, 0.18);
 	}
 	.pic img,
 	.paint,
@@ -582,6 +580,7 @@
 		gap: 16px;
 		font: 400 44px/1.2 var(--brush);
 		letter-spacing: 0.14em;
+		padding-left: 0.14em;
 	}
 	.h-nm small {
 		font: 400 15px var(--serif);
@@ -590,18 +589,17 @@
 	.h-sub {
 		margin-top: 10px;
 		font-size: 14px;
-		letter-spacing: 0.5em;
-		padding-left: 0.5em;
+		letter-spacing: 0.28em;
+		padding-left: 0.28em;
 		color: var(--mute);
 	}
 	.h-seal {
 		position: absolute;
-		right: -14px;
-		bottom: 26px;
-		width: 40px;
-		height: 40px;
-		font-size: 23px;
-		transform: rotate(-4deg);
+		left: 22px;
+		bottom: 50px;
+		width: 26px;
+		height: 26px;
+		font-size: 15px;
 	}
 
 	/* ---------- 小节 ---------- */
@@ -615,38 +613,38 @@
 		position: absolute;
 		top: 0;
 		left: 50%;
-		height: 40px;
+		height: 24px;
 		border-left: 1px solid var(--line);
 	}
 	.hd {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		margin-bottom: 40px;
+		margin-bottom: 32px;
 	}
 	.no {
 		display: grid;
 		place-items: center;
-		width: 26px;
-		height: 26px;
-		border-radius: 3px;
-		background: var(--red);
-		color: #f6ece2;
-		font: 400 15px/1 var(--brush);
+		width: 22px;
+		height: 22px;
+		border: 1px solid currentColor;
+		border-radius: 2px;
+		color: var(--red);
+		font: 400 13px/1 var(--brush);
 	}
 	.hd h2 {
 		margin-top: 12px;
 		font: 400 32px/1.3 var(--brush);
 		font-weight: 400;
-		letter-spacing: 0.3em;
-		padding-left: 0.3em;
+		letter-spacing: 0.12em;
+		padding-left: 0.12em;
 	}
 	.stk {
-		width: 120px;
-		height: 8px;
-		margin-top: 6px;
+		width: 40px;
+		height: 6px;
+		margin-top: 8px;
 		fill: var(--ink);
-		opacity: 0.7;
+		opacity: 0.35;
 	}
 	.rv {
 		opacity: 0;
@@ -698,14 +696,15 @@
 	/* 吉期 */
 	.d-y {
 		font-size: 14px;
-		letter-spacing: 0.5em;
-		padding-left: 0.5em;
+		letter-spacing: 0.3em;
+		padding-left: 0.3em;
 		color: var(--mute);
 	}
 	.d-md {
 		margin: 4px 0 6px;
 		font: 400 52px/1.3 var(--brush);
 		letter-spacing: 0.12em;
+		padding-left: 0.12em;
 	}
 	.d-w,
 	.d-t {
@@ -724,13 +723,13 @@
 		border-top: 1px solid var(--line);
 		border-bottom: 1px solid var(--line);
 		font-size: 14px;
-		letter-spacing: 0.3em;
+		letter-spacing: 0.16em;
 		color: var(--mute);
 	}
 	.cdn b {
-		font: 400 30px/1 var(--brush);
-		color: var(--red);
-		letter-spacing: 0.04em;
+		font: 400 26px/1 var(--serif);
+		color: var(--ink);
+		letter-spacing: 0.02em;
 	}
 	.cdt {
 		font: 400 22px var(--brush);
@@ -747,8 +746,7 @@
 		position: relative;
 		padding: 22px 0 6px;
 		background: linear-gradient(var(--paper2), var(--paper2)) 0 0 / 100% calc(100% - 34px) no-repeat;
-		border-top: 6px solid #2c2019;
-		box-shadow: inset 0 -1px 0 transparent;
+		border-top: 3px solid #5a4636;
 	}
 	.scroll::after {
 		content: '';
@@ -756,7 +754,7 @@
 		left: 0;
 		right: 0;
 		bottom: 28px;
-		border-top: 6px solid #2c2019;
+		border-top: 3px solid #5a4636;
 	}
 	.track {
 		position: relative;
@@ -815,17 +813,18 @@
 	}
 	.idx {
 		position: relative;
-		margin-top: -2px;
+		margin-top: 10px;
 		font-size: 12px;
-		letter-spacing: 0.24em;
+		letter-spacing: 0.16em;
 		color: var(--mute);
-		line-height: 28px;
+		line-height: 20px;
 	}
 
 	/* 宴设 */
 	.vn {
 		font: 400 34px/1.4 var(--brush);
 		letter-spacing: 0.14em;
+		padding-left: 0.14em;
 	}
 	.va,
 	.vt {
@@ -846,29 +845,32 @@
 		justify-content: center;
 		min-height: 44px;
 		padding: 0 24px;
-		border: 1px solid var(--ink);
+		border: 1px solid rgba(36, 34, 30, 0.55);
 		border-radius: 0;
 		background: transparent;
 		color: var(--ink);
 		font-size: 14px;
-		letter-spacing: 0.3em;
+		letter-spacing: 0.16em;
 		text-decoration: none;
 		transition:
 			background 0.2s,
 			color 0.2s;
 	}
-	.btn.ink,
 	.btn:hover {
-		background: var(--ink);
-		color: var(--paper);
+		border-color: var(--ink);
+		background: rgba(36, 34, 30, 0.05);
+	}
+	.btn.ink {
+		border-color: var(--ink);
 	}
 	.btn.red {
 		border-color: var(--red);
-		background: var(--red);
-		color: #f6ece2;
+		background: transparent;
+		color: var(--red);
 	}
 	.btn.red:hover {
-		background: #8a2a22;
+		background: var(--red);
+		color: #f6ece2;
 	}
 	.btn:focus-visible {
 		outline: 2px solid var(--red);
@@ -881,7 +883,7 @@
 	/* 流程 */
 	.flow {
 		list-style: none;
-		max-width: 300px;
+		max-width: 236px;
 		margin: 0 auto;
 		padding: 0;
 		text-align: left;
@@ -891,17 +893,17 @@
 		align-items: baseline;
 		gap: 18px;
 		padding: 14px 0;
-		border-bottom: 1px dashed var(--line);
+		border-bottom: 1px solid rgba(205, 196, 178, 0.6);
 	}
 	.flow li:first-child {
-		border-top: 1px dashed var(--line);
+		border-top: 1px solid rgba(205, 196, 178, 0.6);
 	}
 	.flow time {
 		flex: none;
 		width: 56px;
 		font-size: 15px;
 		letter-spacing: 0.06em;
-		color: var(--red);
+		color: var(--mute);
 	}
 	.flow span {
 		font: 400 20px/1.4 var(--brush);
@@ -935,7 +937,7 @@
 		margin-top: 4px;
 		padding: 8px 2px;
 		border: 0;
-		border-bottom: 1px solid var(--ink);
+		border-bottom: 1px solid rgba(36, 34, 30, 0.3);
 		border-radius: 0;
 		background: transparent;
 		color: var(--ink);
@@ -945,6 +947,11 @@
 	}
 	.f select {
 		min-height: 44px;
+		/* 仍是原生下拉（宾客回执的规定），只把系统箭头换成细线箭头 */
+		-webkit-appearance: none;
+		appearance: none;
+		padding-right: 20px;
+		background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236f695e' stroke-width='1'/%3E%3C/svg%3E") right 2px center / 10px 6px no-repeat;
 	}
 	.f input:focus-visible,
 	.f select:focus-visible,
@@ -957,7 +964,7 @@
 		margin-top: 6px;
 		min-height: 50px;
 		font-size: 16px;
-		letter-spacing: 0.4em;
+		letter-spacing: 0.2em;
 	}
 	.ok {
 		display: none;
@@ -984,10 +991,9 @@
 		gap: 3px;
 		margin: 18px 0 14px;
 		padding: 5px;
-		border: 2px solid var(--red);
-		border-radius: 3px;
+		border: 1.5px solid var(--red);
+		border-radius: 2px;
 		color: var(--red);
-		transform: rotate(-3deg);
 	}
 	.nseal b {
 		writing-mode: vertical-rl;
@@ -1043,7 +1049,6 @@
 
 	@media (prefers-reduced-motion: reduce) {
 		.rs,
-		.cv-moon,
 		.cv-tap {
 			animation: none;
 		}
