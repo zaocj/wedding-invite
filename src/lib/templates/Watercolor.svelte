@@ -14,6 +14,7 @@
 	import { amapUrl, clock12, dateTexts, parseDate } from './format';
 	import { FRAME_TONES, watercolorArt } from './watercolor-art';
 	import { ICP_URL, icpNumber } from '$lib/site';
+	import Credit from './Credit.svelte';
 	import inviteJs from '$lib/scripts/invite.js?url&no-inline';
 	import coverJs from '$lib/scripts/watercolor.js?url&no-inline';
 
@@ -279,6 +280,7 @@
 		<footer>
 			forever in bloom
 			<small>{data.groom} &amp; {data.bride} · {t.dateDot}</small>
+			<Credit show={data.credit} {preview} />
 			{#if !preview && icp}
 				<p class="icp"><a href={ICP_URL} target="_blank" rel="noopener noreferrer">{icp}</a></p>
 			{/if}

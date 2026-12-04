@@ -35,7 +35,7 @@ src/lib/server/db/      schema.ts（三张表）、client.ts（建连接+pragma�
 src/lib/server/slug.ts  slug 格式和保留词
 src/lib/server/cos.ts   COS 客户端（cos-nodejs-sdk-v5）+ 预签名上传 presignPut()，只在服务端用
 src/routes/api/upload-url/  申请上传地址（要登录，且 editKey 对应的请帖是自己的）
-src/routes/login|register|logout/  账号密码登录（src/lib/server/auth.ts，hooks.server.ts 放 locals.user）
+src/routes/login|register|logout/  账号密码登录（src/lib/server/auth.ts，hooks.server.ts 放 locals.user）；/register 只显示微信二维码，自助注册已关闭
 src/routes/me/          我的请帖
 src/routes/+page.*      首页 = 模板广场（csr=false，筛选用 ?for=couple|parents）
 src/routes/templates/[id]/ 模板预览：用 samples.ts 的示例数据渲染整张请帖，不读数据库，回执走演示模式
@@ -50,7 +50,7 @@ src/routes/api/rsvp/    出席回执
 src/routes/admin/[key]/ 回执查看页（一份请帖一个链接，只读）；纯函数在 src/lib/rsvp-view.ts
 src/lib/scripts/        请帖页用的原生 JS（invite.js 公共 + 每个模板一个开屏脚本，通过 `?url&no-inline` 引入，构建期自动带内容 hash）
 drizzle/                迁移 SQL（drizzle-kit 生成，要提交到 git）
-scripts/                migrate.js（纯 JS，服务器可直接跑）、seed.ts（本地测试数据）、import-invitation.ts（导入真实请帖 JSON）、fetch-google-fonts.ts（拉取字体切片）；rsvp-link.js（生成 / 重置回执查看链接，纯 JS）；均会自动读取 `.env`
+scripts/                migrate.js（纯 JS，服务器可直接跑）、seed.ts（本地测试数据）、import-invitation.ts（导入真实请帖 JSON）、fetch-google-fonts.ts（拉取字体切片）；rsvp-link.js（生成 / 重置回执查看链接，纯 JS）；create-user.js（站长建账号 / 重设密码，纯 JS）；均会自动读取 `.env`
 src/lib/media.ts        COS 对象键 → 网址（mediaUrl / withMedia / fontCssUrls），依赖 $env，脚本里不能 import
 src/lib/site.ts         站点级公开配置（`PUBLIC_SITE_URL` 正式网址、`PUBLIC_ICP_NUMBER` 备案号），依赖 $env，脚本里不能 import
 src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitter / canonical / theme-color），所有模板共用，由 routes/[slug] 渲染
@@ -94,6 +94,11 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
 - 文案来自请帖数据：`shareTitle` / `shareDescription` 有值就用，没有就按 `audience` 自动生成（新人：「我们结婚啦！A与B诚邀您于…莅临…，HH:MM迎宾，HH:MM开席。」；父母版：「谨定于…为儿子A、儿媳B举行婚礼…」）。
 - 分享图用 `shareImage`，没有就用 `coverPhoto`，经 `mediaUrl(key, 'share')` 裁成 600×600 JPG。`theme-color` 取 `registry.ts` 里模板的 `themeColor`。
 - 没接微信 JS-SDK：微信里转发链接通常只显示标题，这些 meta 主要给 QQ、浏览器和其它 App 用。
+
+## 底部署名（`data.credit`）
+- 每个模板页脚、备案号上面有一行推广署名「请帖由 M · 喜帖 制作 · 我也做一份 →」，点了去模板广场 `/`。组件 `src/lib/templates/Credit.svelte`，颜色跟随所在页脚。
+- **默认开**；请帖 JSON 写 `"credit": false` 关掉。只能改 JSON / 数据库，编辑器没有开关，`applyEdits()` 也不接受这个字段（新人不能自己关）。
+- 新模板：在页脚 `{#if !preview && icp}` 前面放 `<Credit show={data.credit} {preview} />`。编辑器预览里显示但不能点。
 
 ## 相册交互（`data.album`）
 照片仍放在 `gallery` 数组里（顺序 = 显示顺序，`url` 只存 COS 对象键），交互样式和参数放在同级的 `album` 对象里，全部可选；
@@ -205,10 +210,12 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
 - 还没做：发布（第三阶段：校验、选 slug、生成正式链接和回执链接、刷新 CDN）、付款（第四阶段）。
 
 ## 登录 `/login` `/register`（第一版：账号 + 密码）
+- **自助注册已关闭**（2026-12-04，jack）：顶栏「注册」和登录页「注册一个」用 `$lib/ui/RegisterLink.svelte`，点了弹出站长微信二维码（`ContactQr.svelte`，图片 `static/contact/wechat-qr.png`，换微信直接换图）；没 JS 时去 `/register`，页面也只显示二维码，没有表单动作（POST 405）。
+- 站长建账号：`node scripts/create-user.js <账号> [<密码>] [--name 姓名]`（不给密码就随机生成并打印）；重设密码加 `--reset`（同时踢掉该账号所有会话）。线上在容器里跑：`sudo docker compose exec -T app node scripts/create-user.js …`。
 - 账号：小写字母 / 数字 / 下划线 3–20 位，大小写不敏感（存小写，`users.username` 唯一）；密码至少 6 位、最多 64 位，`node:crypto` scrypt 加盐哈希存 `users.password_hash`。
 - 会话：随机 token 放 httpOnly cookie `wi_session`（生产 Secure、SameSite=Lax），`sessions` 表只存 token 的 SHA-256，30 天有效，剩不到 15 天自动续期。
 - **只在私有路径写 cookie**（hooks.server.ts 的 `PRIVATE_PATHS`：/me /edit /api /login /register /logout /admin）：请帖页的响应会被 CDN 缓存，带 Set-Cookie 会把一个人的登录状态缓存给所有人。首页（模板广场）只读会话不写 cookie，因为顶栏要显示姓名，响应是 `private, no-cache`，CDN 不能缓存 `/`。
-- 限流：登录按 IP 10 分钟 30 次 + 按账号 10 分钟 10 次；注册按 IP 1 小时 10 个。账号不存在时也算一次哈希（`burnTime`），防止试出哪些账号存在。
+- 限流：登录按 IP 10 分钟 30 次 + 按账号 10 分钟 10 次；注册按 IP 1 小时 10 个（注册已关闭，这条暂时用不到）。账号不存在时也算一次哈希（`burnTime`），防止试出哪些账号存在。
 - `next` 参数只接受站内路径（`safeNext()`）。退出只接受 POST。
 - 新页面要登录：`requireUser(locals.user, url)`；页面外壳用 `$lib/ui/PaperPage.svelte`。
 - 每个用户有数字 `users.uid`（从 100001 递增，`nextUid()` 分配，迁移 0005 给老用户补号），对外展示用 uid；`username` 只是登录用的账号。姓名存 `users.nickname`（注册时默认等于账号），用户菜单「编辑资料」里改（`PATCH /api/me {name}`，1–20 字）。

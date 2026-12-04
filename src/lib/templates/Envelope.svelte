@@ -30,6 +30,7 @@
 	import { amapUrl, dateTexts, TONES } from "./format";
 	import { ICONS } from "./icons";
 	import { ICP_URL, icpNumber } from "$lib/site";
+	import Credit from "./Credit.svelte";
 	import inviteJs from "$lib/scripts/invite.js?url&no-inline";
 	import coverJs from "$lib/scripts/envelope.js?url&no-inline";
 
@@ -459,6 +460,7 @@
 			</div>
 			<span class="seal sel">{@render seal(sealText)}</span>
 		</section>
+		<Credit show={data.credit} {preview} />
 		{#if !preview && icp}
 			<p class="icp">
 				<a href={ICP_URL} target="_blank" rel="noopener noreferrer">

@@ -1,8 +1,9 @@
 <!--
-  登录 / 注册表单（两页共用）。普通表单 POST，不依赖 JS；有 JS 时用 enhance 不刷新整页。
+  登录 / 注册表单（两页共用；注册现在不开放，/register 不再用它，「注册一个」点了弹出微信二维码）。普通表单 POST，不依赖 JS；有 JS 时用 enhance 不刷新整页。
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import RegisterLink from './RegisterLink.svelte';
 
 	interface Props {
 		mode: 'login' | 'register';
@@ -90,7 +91,7 @@
 	</form>
 
 	<p class="switch">
-		{#if isLogin}还没有账号？<a href="/register{q}">注册一个</a>{:else}已经有账号了？<a href="/login{q}">去登录</a>{/if}
+		{#if isLogin}还没有账号？<RegisterLink>注册一个</RegisterLink>{:else}已经有账号了？<a href="/login{q}">去登录</a>{/if}
 	</p>
 </div>
 
@@ -207,7 +208,7 @@
 		color: var(--muted);
 		font-size: 14px;
 	}
-	.switch a {
+	.switch :global(a) {
 		color: var(--accent);
 	}
 	@media (max-width: 640px) {

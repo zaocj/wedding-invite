@@ -28,6 +28,7 @@
 	import { ICONS } from './icons';
 	import { env } from '$env/dynamic/public';
 	import { ICP_URL, icpNumber } from '$lib/site';
+	import Credit from './Credit.svelte';
 	import inviteJs from '$lib/scripts/invite.js?url&no-inline';
 	import coverJs from '$lib/scripts/couple-classic.js?url&no-inline';
 
@@ -367,6 +368,7 @@
 					<p class="thx-date">{t.dateYMD}</p>
 				</div>
 				<p class="copy">© {t.Y || ''} {couple} · 婚礼请柬</p>
+				<Credit show={data.credit} {preview} />
 				{#if !preview && icp}
 					<p class="icp"><a href={ICP_URL} target="_blank" rel="noopener noreferrer">{icp}</a></p>
 				{/if}

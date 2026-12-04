@@ -13,6 +13,7 @@
 	import { amapUrl, clock12, dateTexts } from './format';
 	import { SWEET_ART } from './sweet-art';
 	import { ICP_URL, icpNumber } from '$lib/site';
+	import Credit from './Credit.svelte';
 	import inviteJs from '$lib/scripts/invite.js?url&no-inline';
 	import coverJs from '$lib/scripts/sweet-envelope.js?url&no-inline';
 
@@ -235,6 +236,7 @@
 
 		<footer>
 			{data.groom} &amp; {data.bride}<small>{t.dateDot} {data.city}</small>
+			<Credit show={data.credit} {preview} />
 			{#if !preview && icp}
 				<p class="icp"><a href={ICP_URL} target="_blank" rel="noopener noreferrer">{icp}</a></p>
 			{/if}

@@ -13,6 +13,7 @@
 	import { amapUrl, dateTexts, TONES } from "./format";
 	import { ICONS } from "./icons";
 	import { ICP_URL, icpNumber } from "$lib/site";
+	import Credit from "./Credit.svelte";
 	import inviteJs from "$lib/scripts/invite.js?url&no-inline";
 	import coverJs from "$lib/scripts/polaroid.js?url&no-inline";
 
@@ -423,6 +424,7 @@
 				{data.groom} &amp; {data.bride}
 			</div>
 			<p class="rv" style="--d:.3s">{t.dateZh}</p>
+			<Credit show={data.credit} {preview} />
 			{#if !preview && icp}
 				<p class="icp">
 					<a href={ICP_URL} target="_blank" rel="noopener noreferrer">

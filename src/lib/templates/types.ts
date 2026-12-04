@@ -187,6 +187,9 @@ export interface InvitationData {
 	autoScroll?: boolean | number;
 	/** 是否显示出席回执表单，默认 true；写 false 隐藏并关闭回执提交 */
 	rsvp?: boolean;
+	/** 底部是否显示网站署名「请帖由 M · 喜帖 制作 · 我也做一份 →」（点了去模板广场），默认 true；写 false 关掉。
+	 *  只能改 JSON / 数据库，编辑器不提供开关（applyEdits 不接受这个字段） */
+	credit?: boolean;
 }
 
 /** 模板组件统一的 props */
@@ -232,7 +235,8 @@ export function normalize(d: Partial<InvitationData>): InvitationData {
 		shareTitle: d.shareTitle ?? '',
 		shareDescription: d.shareDescription ?? '',
 		autoScroll: d.autoScroll ?? true,
-		rsvp: d.rsvp ?? true
+		rsvp: d.rsvp ?? true,
+		credit: d.credit ?? true
 	};
 }
 
