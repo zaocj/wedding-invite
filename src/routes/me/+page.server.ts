@@ -4,6 +4,7 @@ import { and, desc, eq } from 'drizzle-orm';
 import { db, invitations } from '$lib/server/db';
 import { requireUser, viewerOf, type AuthUser } from '$lib/server/auth';
 import { PRIVATE_HEADERS } from '$lib/server/drafts';
+import { viewCounts } from '$lib/server/stats';
 import { getTemplate } from '$lib/templates/registry';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -27,6 +28,9 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
 		.orderBy(desc(invitations.updatedAt))
 		.all();
 
+	// 打开数（访问统计，见 src/lib/server/stats.ts），只算已发布的
+	const stats = viewCounts(rows.filter((r) => r.status === 'published').map((r) => r.id));
+
 	return {
 		viewer: viewerOf(user),
 		list: rows.map((r) => {
@@ -42,7 +46,8 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
 				published: r.status === 'published',
 				previewUrl: r.editKey ? `/edit/${r.editKey}/preview` : r.slug ? `/${r.slug}` : null,
 				publicPath: r.status === 'published' && r.slug ? `/${r.slug}` : null,
-				updatedAt: r.updatedAt.getTime()
+				updatedAt: r.updatedAt.getTime(),
+				views: stats.get(r.id) ?? null
 			};
 		})
 	};

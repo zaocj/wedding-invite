@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getTemplate } from '$lib/templates/registry';
+	import statsJs from '$lib/scripts/stats.js?url&no-inline';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -12,6 +13,8 @@
 	<title>{data.name} · 模板预览</title>
 	<meta name="description" content="{def?.description ?? ''}" />
 	{#if def?.themeColor}<meta name="theme-color" content={def.themeColor} />{/if}
+	<!-- 访问统计：模板预览、点「用这套做请帖」（见 src/lib/scripts/stats.js） -->
+	<script src={statsJs} data-page="tpl" data-tpl={data.templateId} defer></script>
 </svelte:head>
 
 <!-- 不传 invitationId：回执表单会走演示模式（invite.js 不提交，直接显示成功） -->

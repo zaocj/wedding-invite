@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { ICP_URL, icpNumber } from '$lib/site';
 	import SiteHeader from '$lib/ui/SiteHeader.svelte';
+	import statsJs from '$lib/scripts/stats.js?url&no-inline';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -29,6 +30,8 @@
 </script>
 
 <svelte:head>
+	<!-- 访问统计：进广场、点「用这套做请帖」。只在整页打开时执行一次，站内切换回来不重复算（见 src/lib/scripts/stats.js） -->
+	<script src={statsJs} data-page="plaza" defer></script>
 	<title>喜帖模板 · 挑一张喜帖，告诉大家我们结婚了</title>
 	<meta
 		name="description"

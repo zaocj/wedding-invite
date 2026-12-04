@@ -214,6 +214,7 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
 - **自助注册已关闭**（2026-12-04，jack）：顶栏「注册」和登录页「注册一个」用 `$lib/ui/RegisterLink.svelte`，点了弹出站长微信二维码（`ContactQr.svelte`，图片 `static/contact/wechat-qr.png`，换微信直接换图）；没 JS 时去 `/register`，页面也只显示二维码，没有表单动作（POST 405）。
 - **角色**：`users.role` 是 `user`（默认）或 `admin`（迁移 0008 把 zhaojie 设成 admin；以后改角色直接改数据库）。`locals.user.role`、`viewer.admin` 可用；管理员页面用 `requireAdmin(locals.user, url)`（没登录跳登录页，不是管理员 404）。
 - **用户管理 `/admin`**（只有管理员）：用户列表（按账号 / 姓名 / UID 搜索，显示角色、请帖数），「新增用户」和「重置密码」（密码可不填自动生成；重置会踢掉该账号所有会话，重置自己时当前设备保持登录）。新密码只在结果弹窗里显示一次，带「复制账号和密码」。入口在管理员的头像菜单「用户管理」。逻辑在 auth.ts 的 `createUser` / `setPassword` / `generatePassword`。`/admin/<key>` 仍是各请帖的回执查看页，两者无关。
+- **访问统计**（表 `stats_events`，迁移 0009）：请帖页、模板广场、模板预览页引入 `src/lib/scripts/stats.js`（`<script data-page=…>`），用 sendBeacon 报到 `/api/hit`。请帖页 CDN 可缓存，所以只能在前端计数，不要改成在 load 里计。访客 ID 是 localStorage 随机串，不存 IP；署名链接点击时改成 `/?from=credit`，24 小时内广场 / 预览 / 「用这套」事件带 `source=credit`。管理员和请帖主人自己打开不记，去重规则在 `/api/hit`。查询在 `src/lib/server/stats.ts`：后台 `/admin/stats`（漏斗 + 每份请帖，入口在头像菜单和 /admin 顶部标签），`/me` 卡片显示「N 人看过 · 打开 M 次」。广场只在整页打开时计一次，站内跳回广场不计。
 - 备用的命令行建账号：`node scripts/create-user.js <账号> [<密码>] [--name 姓名]`（不给密码就随机生成并打印）；重设密码加 `--reset`（同时踢掉该账号所有会话）。线上在容器里跑：`sudo docker compose exec -T app node scripts/create-user.js …`。
 - 账号：小写字母 / 数字 / 下划线 3–20 位，大小写不敏感（存小写，`users.username` 唯一）；密码至少 6 位、最多 64 位，`node:crypto` scrypt 加盐哈希存 `users.password_hash`。
 - 会话：随机 token 放 httpOnly cookie `wi_session`（生产 Secure、SameSite=Lax），`sessions` 表只存 token 的 SHA-256，30 天有效，剩不到 15 天自动续期。

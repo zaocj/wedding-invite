@@ -82,6 +82,11 @@
 </svelte:head>
 
 <PaperPage viewer={data.viewer}>
+	<nav class="tabs" aria-label="管理后台">
+		<a href="/admin" aria-current="page">用户管理</a>
+		<a href="/admin/stats">访问统计</a>
+	</nav>
+
 	<div class="head">
 		<div>
 			<p class="eyebrow">ADMIN · USERS</p>
@@ -201,6 +206,24 @@
 </dialog>
 
 <style>
+	.tabs {
+		display: flex;
+		gap: 22px;
+		margin-bottom: 26px;
+		border-bottom: 1px solid var(--rule);
+		font-size: 14px;
+	}
+	.tabs a {
+		padding: 0 0 10px;
+		margin-bottom: -1px;
+		color: var(--muted);
+		text-decoration: none;
+		border-bottom: 2px solid transparent;
+	}
+	.tabs a[aria-current='page'] {
+		color: var(--ink);
+		border-bottom-color: var(--ink);
+	}
 	.head {
 		display: flex;
 		align-items: flex-end;

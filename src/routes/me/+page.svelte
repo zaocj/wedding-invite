@@ -80,6 +80,9 @@
 					<div class="body">
 						<h2>{inv.title}</h2>
 						<p class="meta">{inv.templateName}{inv.date ? ` · ${inv.date}` : ''}{inv.venue ? ` · ${inv.venue}` : ''}</p>
+						{#if inv.published}
+							<p class="views">{inv.views ? `${inv.views.people} 人看过 · 打开 ${inv.views.views} 次` : '还没有人打开过'}</p>
+						{/if}
 						<p class="time">最后修改 {fmt(inv.updatedAt)}</p>
 						{#if inv.previewUrl}
 							<div class="acts">
@@ -251,6 +254,12 @@
 		color: var(--body);
 		font-size: 13px;
 		line-height: 1.6;
+	}
+	.views {
+		margin: 8px 0 0;
+		color: var(--accent, #a33a2c);
+		font-size: 13px;
+		font-variant-numeric: tabular-nums;
 	}
 	.time {
 		margin: 4px 0 0;

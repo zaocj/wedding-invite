@@ -134,6 +134,30 @@ export const musicLibrary = sqliteTable('music_library', {
 	createdAt: createdAt()
 });
 
+/**
+ * 访问统计（推广效果）：请帖页、模板广场、模板预览页里的 src/lib/scripts/stats.js 上报，接口 /api/hit（规则写在那里）。
+ * 每个事件一行，不存 IP 和任何个人信息；visitor 是浏览器 localStorage 里的随机串，用来算「多少人」。
+ * 类型：view 打开请帖 / credit 点请帖底部署名 / plaza 进模板广场 / tpl 打开模板预览 / use 点「用这套做请帖」。
+ * invitationId 不设外键：请帖删了统计还留着（漏斗总数不变），按请帖列表时自然查不到它。
+ */
+export const statsEvents = sqliteTable(
+	'stats_events',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		type: text('type', { enum: ['view', 'credit', 'plaza', 'tpl', 'use'] }).notNull(),
+		/** view / credit：哪份请帖 */
+		invitationId: text('invitation_id'),
+		/** tpl / use：哪个模板 */
+		templateId: text('template_id'),
+		/** plaza / tpl / use：来源，credit = 24 小时内从请帖署名进来的；其他为空 */
+		source: text('source'),
+		/** 浏览器里的随机访客 ID */
+		visitor: text('visitor').notNull(),
+		createdAt: createdAt()
+	},
+	(t) => [index('stats_inv_type_idx').on(t.invitationId, t.type), index('stats_type_time_idx').on(t.type, t.createdAt)]
+);
+
 export type User = typeof users.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type Invitation = typeof invitations.$inferSelect;
