@@ -16,6 +16,7 @@ import Vinyl from './Vinyl.svelte';
 import Cinema from './Cinema.svelte';
 import Boarding from './Boarding.svelte';
 import Sunflower from './Sunflower.svelte';
+import Popup from './Popup.svelte';
 
 /** 编辑器根据这个清单决定显示哪些表单项 */
 export type FieldKey = keyof InvitationData;
@@ -220,6 +221,17 @@ export const templates: TemplateDef[] = [
 		galleryMax: 8,
 		themeColor: '#ffe7a0',
 		plaza: { order: 15, tint: '#fff0c2', highlights: ['花朵绽放开屏', '向日葵花田', '相册 8 张', '回执'] }
+	},
+	{
+		id: 'popup',
+		name: '立体书',
+		description: '一本纸艺故事书：书皮倒下，城堡、树、名字横幅和你们俩一层层立起来',
+		component: Popup,
+		fields: [...COMMON, 'city', 'receptionTime', 'lunar', 'coverPhoto'],
+		...rule('popup'),
+		galleryMax: 8,
+		themeColor: '#ffeef0',
+		plaza: { order: 16, tint: '#ffe7e3', highlights: ['立体书开屏', '章节式排版', '相册 8 张', '回执'] }
 	}
 ];
 
