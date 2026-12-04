@@ -8,7 +8,7 @@
 # 服务器布局：
 #   /srv/wedding-invite/compose.yaml   deploy/compose.yaml 的副本
 #   /srv/wedding-invite/.env           生产环境变量（600）
-#   /srv/wedding-invite/releases/<时间>/  build/ + package.json + 生产 node_modules + drizzle/ + scripts/migrate.js、backup-db.js、rsvp-link.js、assign-owner.js、music.js
+#   /srv/wedding-invite/releases/<时间>/  build/ + package.json + 生产 node_modules + drizzle/ + scripts/migrate.js、backup-db.js、rsvp-link.js、assign-owner.js、music.js、create-user.js
 #   /srv/wedding-invite/current        → 当前版本的符号链接
 #   /var/lib/wedding-invite/app.db     数据库（容器里是 /data/app.db）
 #
@@ -51,7 +51,7 @@ deploy)
 	REL=$(date +%Y%m%d-%H%M%S)
 	echo "→ 上传版本 $REL"
 	# 用 tar 打包上传（macOS 自带的 openrsync 不一定支持 -R）；COPYFILE_DISABLE 防止带上 ._ 文件
-	COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -czf - build package.json package-lock.json drizzle scripts/migrate.js scripts/backup-db.js scripts/rsvp-link.js scripts/assign-owner.js scripts/music.js |
+	COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -czf - build package.json package-lock.json drizzle scripts/migrate.js scripts/backup-db.js scripts/rsvp-link.js scripts/assign-owner.js scripts/music.js scripts/create-user.js |
 		remote "mkdir -p $APP/releases/$REL && tar -xzf - -C $APP/releases/$REL"
 	remote "cat > $APP/compose.yaml" < deploy/compose.yaml
 	remote "set -e
