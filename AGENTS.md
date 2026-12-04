@@ -35,6 +35,7 @@ src/lib/server/db/      schema.ts（三张表）、client.ts（建连接+pragma�
 src/lib/server/slug.ts  slug 格式和保留词
 src/lib/server/cos.ts   COS 客户端（cos-nodejs-sdk-v5）+ 预签名上传 presignPut()，只在服务端用
 src/routes/api/upload-url/  申请上传地址（要登录，且 editKey 对应的请帖是自己的）
+src/routes/admin/            用户管理（只有 users.role = admin）；admin/[key] 是回执查看页
 src/routes/login|register|logout/  账号密码登录（src/lib/server/auth.ts，hooks.server.ts 放 locals.user）；/register 只显示微信二维码，自助注册已关闭
 src/routes/me/          我的请帖
 src/routes/+page.*      首页 = 模板广场（csr=false，筛选用 ?for=couple|parents）
@@ -211,7 +212,9 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
 
 ## 登录 `/login` `/register`（第一版：账号 + 密码）
 - **自助注册已关闭**（2026-12-04，jack）：顶栏「注册」和登录页「注册一个」用 `$lib/ui/RegisterLink.svelte`，点了弹出站长微信二维码（`ContactQr.svelte`，图片 `static/contact/wechat-qr.png`，换微信直接换图）；没 JS 时去 `/register`，页面也只显示二维码，没有表单动作（POST 405）。
-- 站长建账号：`node scripts/create-user.js <账号> [<密码>] [--name 姓名]`（不给密码就随机生成并打印）；重设密码加 `--reset`（同时踢掉该账号所有会话）。线上在容器里跑：`sudo docker compose exec -T app node scripts/create-user.js …`。
+- **角色**：`users.role` 是 `user`（默认）或 `admin`（迁移 0008 把 zhaojie 设成 admin；以后改角色直接改数据库）。`locals.user.role`、`viewer.admin` 可用；管理员页面用 `requireAdmin(locals.user, url)`（没登录跳登录页，不是管理员 404）。
+- **用户管理 `/admin`**（只有管理员）：用户列表（按账号 / 姓名 / UID 搜索，显示角色、请帖数），「新增用户」和「重置密码」（密码可不填自动生成；重置会踢掉该账号所有会话，重置自己时当前设备保持登录）。新密码只在结果弹窗里显示一次，带「复制账号和密码」。入口在管理员的头像菜单「用户管理」。逻辑在 auth.ts 的 `createUser` / `setPassword` / `generatePassword`。`/admin/<key>` 仍是各请帖的回执查看页，两者无关。
+- 备用的命令行建账号：`node scripts/create-user.js <账号> [<密码>] [--name 姓名]`（不给密码就随机生成并打印）；重设密码加 `--reset`（同时踢掉该账号所有会话）。线上在容器里跑：`sudo docker compose exec -T app node scripts/create-user.js …`。
 - 账号：小写字母 / 数字 / 下划线 3–20 位，大小写不敏感（存小写，`users.username` 唯一）；密码至少 6 位、最多 64 位，`node:crypto` scrypt 加盐哈希存 `users.password_hash`。
 - 会话：随机 token 放 httpOnly cookie `wi_session`（生产 Secure、SameSite=Lax），`sessions` 表只存 token 的 SHA-256，30 天有效，剩不到 15 天自动续期。
 - **只在私有路径写 cookie**（hooks.server.ts 的 `PRIVATE_PATHS`：/me /edit /api /login /register /logout /admin）：请帖页的响应会被 CDN 缓存，带 Set-Cookie 会把一个人的登录状态缓存给所有人。首页（模板广场）只读会话不写 cookie，因为顶栏要显示姓名，响应是 `private, no-cache`，CDN 不能缓存 `/`。

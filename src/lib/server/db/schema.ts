@@ -22,6 +22,8 @@ export const users = sqliteTable('users', {
 	username: text('username').unique(),
 	/** 密码哈希（scrypt，格式见 src/lib/server/auth.ts），不存明文 */
 	passwordHash: text('password_hash'),
+	/** 角色：user 普通用户（默认）；admin 管理员，能进 /admin 用户管理。迁移 0008 把 zhaojie 设成 admin */
+	role: text('role', { enum: ['user', 'admin'] }).notNull().default('user'),
 	createdAt: createdAt(),
 	updatedAt: updatedAt()
 });

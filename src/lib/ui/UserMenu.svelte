@@ -1,6 +1,6 @@
 <!--
   顶栏右边的用户菜单（参考 shadcn/ui 的 DropdownMenu）：点名字弹出，里面是头像、姓名、账号和 uid，
-  「我的请帖」「编辑资料」「退出登录」。编辑资料是一个弹窗，改姓名（PATCH /api/me）。
+  「我的请帖」「我的照片」「用户管理」（只有管理员）「编辑资料」「退出登录」。编辑资料是一个弹窗，改姓名（PATCH /api/me）。
 -->
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
@@ -101,6 +101,12 @@
 				<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-8 8" /></svg>
 				我的照片
 			</a>
+			{#if viewer.admin}
+				<a role="menuitem" href="/admin" onclick={() => close()}>
+					<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14.2c2 .7 3.5 2.8 3.5 5.8" /></svg>
+					用户管理
+				</a>
+			{/if}
 			<button role="menuitem" type="button" onclick={openProfile}>
 				<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" /></svg>
 				编辑资料

@@ -6,4 +6,6 @@ export interface Viewer {
 	username: string;
 	/** 显示的姓名 */
 	name: string;
+	/** 是不是管理员（users.role = 'admin'），顶栏菜单据此显示「用户管理」 */
+	admin: boolean;
 }

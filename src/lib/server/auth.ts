@@ -5,8 +5,8 @@
  * - 会话：登录后发一个随机 token 放在 httpOnly cookie 里，数据库 sessions 表只存 token 的 SHA-256；
  *   有效期 30 天，剩不到 15 天时访问会自动续期。hooks.server.ts 每个请求读一次，放进 locals.user。
  */
-import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual, type ScryptOptions } from 'node:crypto';
-import { redirect, type Cookies } from '@sveltejs/kit';
+import { createHash, randomBytes, randomInt, randomUUID, scrypt as scryptCb, timingSafeEqual, type ScryptOptions } from 'node:crypto';
+import { error, redirect, type Cookies } from '@sveltejs/kit';
 import { dev } from '$app/environment';
 import { eq, sql } from 'drizzle-orm';
 import { db, sessions, users } from './db';
@@ -31,9 +31,13 @@ export interface AuthUser {
 	username: string;
 	/** 显示的姓名（没填时等于账号） */
 	name: string;
+	/** 角色：admin 能进 /admin 用户管理 */
+	role: Role;
 }
 
-export const viewerOf = (u: AuthUser | null): Viewer | null => (u ? { uid: u.uid, username: u.username, name: u.name } : null);
+export type Role = 'user' | 'admin';
+
+export const viewerOf = (u: AuthUser | null): Viewer | null => (u ? { uid: u.uid, username: u.username, name: u.name, admin: u.role === 'admin' } : null);
 
 export const NAME_MAX = 20;
 /** 姓名：去掉首尾空格，1–20 个字 */
@@ -122,7 +126,7 @@ export function readSession(cookies: Cookies, write: boolean): AuthUser | null {
 	if (!token) return null;
 	const id = sha256(token);
 	const row = db
-		.select({ expiresAt: sessions.expiresAt, userId: users.id, username: users.username, uid: users.uid, nickname: users.nickname })
+		.select({ expiresAt: sessions.expiresAt, userId: users.id, username: users.username, uid: users.uid, nickname: users.nickname, role: users.role })
 		.from(sessions)
 		.innerJoin(users, eq(users.id, sessions.userId))
 		.where(eq(sessions.id, id))
@@ -137,7 +141,7 @@ export function readSession(cookies: Cookies, write: boolean): AuthUser | null {
 		db.update(sessions).set({ expiresAt }).where(eq(sessions.id, id)).run();
 		setCookie(cookies, token, expiresAt);
 	}
-	return { id: row.userId, uid: row.uid, username: row.username, name: row.nickname?.trim() || row.username };
+	return { id: row.userId, uid: row.uid, username: row.username, name: row.nickname?.trim() || row.username, role: row.role };
 }
 
 export function destroySession(cookies: Cookies) {
@@ -150,6 +154,39 @@ export function destroySession(cookies: Cookies) {
 export function safeNext(v: string | null | undefined, fallback = '/me'): string {
 	if (!v || !v.startsWith('/') || v.startsWith('//') || v.startsWith('/\\')) return fallback;
 	return v;
+}
+
+/** 管理员页面用：没登录跳登录页；登录了但不是管理员一律 404（不暴露后台存在） */
+export function requireAdmin(user: AuthUser | null, url: URL): AuthUser {
+	const u = requireUser(user, url);
+	if (u.role !== 'admin') error(404, 'Not Found');
+	return u;
+}
+
+// ---------- 建账号 / 重设密码（/admin 用户管理用；scripts/create-user.js 是同样逻辑的纯 JS 版） ----------
+
+/** 随机密码：10 位，去掉容易看错的 0 O o 1 l I */
+export function generatePassword(): string {
+	const abc = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+	return Array.from({ length: 10 }, () => abc[randomInt(abc.length)]).join('');
+}
+
+/** 新建账号（角色是 user）。调用方先用 usernameError / passwordError / nameError 校验；账号重复时唯一索引会抛错 */
+export async function createUser(username: string, password: string, nickname: string): Promise<{ id: string; uid: number }> {
+	const id = randomUUID();
+	const passwordHash = await hashPassword(password);
+	const uid = nextUid();
+	db.insert(users).values({ id, uid, username, passwordHash, nickname: nickname || username }).run();
+	return { id, uid };
+}
+
+/** 重设密码，并让这个账号所有已登录的设备下线 */
+export async function setPassword(userId: string, password: string) {
+	const passwordHash = await hashPassword(password);
+	db.transaction((tx) => {
+		tx.update(users).set({ passwordHash }).where(eq(users.id, userId)).run();
+		tx.delete(sessions).where(eq(sessions.userId, userId)).run();
+	});
 }
 
 /** 页面里用：没登录就跳到登录页，登录后回到当前地址 */
