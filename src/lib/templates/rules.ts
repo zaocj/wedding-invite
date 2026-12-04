@@ -29,7 +29,10 @@ export const TEMPLATE_RULES: Record<string, TemplateRule> = {
 	editorial: { audiences: ['couple'], required: BASE_REQUIRED },
 	bloom: { audiences: ['couple'], required: BASE_REQUIRED },
 	vinyl: { audiences: ['couple'], required: BASE_REQUIRED },
-	cinema: { audiences: ['couple'], required: BASE_REQUIRED }
+	cinema: { audiences: ['couple'], required: BASE_REQUIRED },
+	lemon: { audiences: ['couple'], required: BASE_REQUIRED },
+	boarding: { audiences: ['couple'], required: BASE_REQUIRED },
+	sunflower: { audiences: ['couple'], required: BASE_REQUIRED }
 };
 
 export const AUDIENCE_LABELS: Record<Audience, string> = {

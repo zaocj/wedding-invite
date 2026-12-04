@@ -14,6 +14,9 @@ import Editorial from './Editorial.svelte';
 import Bloom from './Bloom.svelte';
 import Vinyl from './Vinyl.svelte';
 import Cinema from './Cinema.svelte';
+import Lemon from './Lemon.svelte';
+import Boarding from './Boarding.svelte';
+import Sunflower from './Sunflower.svelte';
 
 /** 编辑器根据这个清单决定显示哪些表单项 */
 export type FieldKey = keyof InvitationData;
@@ -196,6 +199,39 @@ export const templates: TemplateDef[] = [
 		themeColor: '#0e0c0a',
 		plaza: { order: 13, tint: '#1f1a15', highlights: ['片头开屏', '字幕台词', '剧照胶片', '电影票回执'] },
 		labels: { tagline: { label: '片名', placeholder: '如 我们结婚了' } }
+	},
+	{
+		id: 'lemon',
+		name: '地中海柠檬',
+		description: '白墙蓝窗的夏天：百叶窗推开看见海，柠檬枝垂下来，瓷砖名牌弹出',
+		component: Lemon,
+		fields: [...COMMON, 'city', 'receptionTime', 'lunar', 'coverPhoto'],
+		...rule('lemon'),
+		galleryMax: 8,
+		themeColor: '#fbf8f1',
+		plaza: { order: 14, tint: '#e3ebf6', highlights: ['推窗开屏', '柠檬与瓷砖', '相册 8 张', '回执'] }
+	},
+	{
+		id: 'boarding',
+		name: '海岛登机牌',
+		description: '小飞机拉着你们的名字飞过，登机牌一格格打印出来，盖章、撕下存根就登机',
+		component: Boarding,
+		fields: [...COMMON, 'city', 'receptionTime', 'lunar', 'coverPhoto'],
+		...rule('boarding'),
+		galleryMax: 8,
+		themeColor: '#8fd8f2',
+		plaza: { order: 15, tint: '#d4f0f8', highlights: ['登机牌开屏', '翻牌倒计时', '邮票相册', '值机回执'] }
+	},
+	{
+		id: 'sunflower',
+		name: '向日葵田',
+		description: '太阳从山后升起，整片向日葵依次抬头转向太阳，轻触走进花田',
+		component: Sunflower,
+		fields: [...COMMON, 'city', 'receptionTime', 'lunar', 'coverPhoto'],
+		...rule('sunflower'),
+		galleryMax: 8,
+		themeColor: '#ffe7a0',
+		plaza: { order: 16, tint: '#fff0c2', highlights: ['日出开屏', '花田抬头', '相册 8 张', '回执'] }
 	}
 ];
 
