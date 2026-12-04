@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { ICP_URL, icpNumber } from '$lib/site';
 	import SiteHeader from '$lib/ui/SiteHeader.svelte';
 	import type { PageProps } from './$types';
@@ -13,10 +14,16 @@
 	] as const;
 	/** 三步说明：首屏导语下面一行，只写短标题 */
 	const STEPS = [
-		{ n: '01', title: '挑模板，先看效果' },
-		{ n: '02', title: '填信息、传照片' },
-		{ n: '03', title: '发微信，收回执' }
+		{ n: '01', title: '挑模板，先看效果', short: '挑模板' },
+		{ n: '02', title: '填信息、传照片', short: '填信息' },
+		{ n: '03', title: '发微信，收回执', short: '发微信收回执' }
 	];
+	/** 电脑上「先看效果」新开标签页；手机（尤其微信里）在当前页打开，预览页底部有返回和「用这套做请帖」 */
+	let newTab = $state(false);
+	onMount(() => {
+		newTab = matchMedia('(min-width: 721px)').matches;
+	});
+	const target = $derived(newTab ? '_blank' : undefined);
 	/** 首屏右边扇形摆放的三台手机：中间是排第一的模板 */
 	const fan = $derived(data.fan);
 </script>
@@ -30,6 +37,14 @@
 	<meta name="theme-color" content="#faf8f4" />
 </svelte:head>
 
+{#snippet chips()}
+	{#each FILTERS as f (f.id)}
+		<a class={['chip', data.filter === f.id && 'on']} href={f.href} data-sveltekit-noscroll data-sveltekit-keepfocus data-sveltekit-replacestate aria-current={data.filter === f.id ? 'page' : undefined}>
+			{f.label} {data.counts[f.id]}
+		</a>
+	{/each}
+{/snippet}
+
 <div class="page">
 	<SiteHeader viewer={data.viewer} current="plaza" />
 
@@ -37,19 +52,13 @@
 		<div class="hero-text">
 			<p class="eyebrow">TEMPLATES · 模板广场</p>
 			<h1>挑一张喜帖，<br />告诉大家我们结婚了</h1>
-			<p class="lead">每套模板都能先打开看完整效果。填好名字、日期和照片，生成专属链接，发到微信里，亲友点开就能看、能回执。</p>
+			<p class="lead"><span class="pc">每套模板都能先打开看完整效果。填好名字、日期和照片，生成专属链接，发到微信里，亲友点开就能看、能回执。</span><span class="m">点开先看完整效果，填好信息就能发微信、收回执。</span></p>
 			<ol class="steps" aria-label="怎么做一张喜帖">
 				{#each STEPS as s (s.n)}
-					<li><span class="n">{s.n}</span>{s.title}</li>
+					<li><span class="n">{s.n}</span><span class="pc">{s.title}</span><span class="m">{s.short}</span></li>
 				{/each}
 			</ol>
-			<nav class="filters" aria-label="按发帖人筛选">
-				{#each FILTERS as f (f.id)}
-					<a class={['chip', data.filter === f.id && 'on']} href={f.href} data-sveltekit-noscroll data-sveltekit-keepfocus data-sveltekit-replacestate aria-current={data.filter === f.id ? 'page' : undefined}>
-						{f.label} {data.counts[f.id]}
-					</a>
-				{/each}
-			</nav>
+			<nav class="filters in-hero" aria-label="按发帖人筛选">{@render chips()}</nav>
 		</div>
 		{#if fan.length === 3}
 			<div class="fan" aria-hidden="true">
@@ -60,20 +69,24 @@
 		{/if}
 	</section>
 
+	<!-- 手机：筛选从首屏挪出来，滑动时吸在顶栏下面（电脑上隐藏，用首屏里那一组） -->
+	<nav class="filters bar" aria-label="按发帖人筛选">{@render chips()}</nav>
+
 	<main id="list" class="wrap list">
 		{#each data.list as t, i (t.id)}
 			<article class="card">
-				<a class="shot" href="/templates/{t.id}" target="_blank" rel="noopener" style:background={t.tint} aria-label="先看「{t.name}」的效果">
-					<img src={t.cover} alt="{t.name} 开屏效果" width="170" height="368" loading={i < 3 ? 'eager' : 'lazy'} />
+				<a class="shot" href="/templates/{t.id}" {target} rel="noopener" style:background={t.tint} aria-label="先看「{t.name}」的效果">
+					<img src={t.cover} alt="{t.name} 开屏效果" width="170" height="368" loading={i < 4 ? 'eager' : 'lazy'} />
+					<span class="badge" aria-hidden="true">{t.couple ? '新人发' : '父母发'}</span>
 				</a>
 				<div class="title">
-					<h2>{t.name}</h2>
+					<h2><a href="/templates/{t.id}" {target} rel="noopener">{t.name}</a></h2>
 					<span class="who">{t.who}</span>
 				</div>
 				<p class="desc">{t.description}</p>
-				<p class="tags">{t.highlights.join(' · ')}</p>
+				<p class="tags"><span class="pc">{t.highlights.join(' · ')}</span><span class="m">{t.highlights.slice(0, 2).join(' · ')}</span></p>
 				<div class="actions">
-					<a class="btn line" href="/templates/{t.id}" target="_blank" rel="noopener">先看效果</a>
+					<a class="btn line" href="/templates/{t.id}" {target} rel="noopener">先看效果</a>
 					<form class="use" method="POST" action="/edit/new">
 						<input type="hidden" name="templateId" value={t.id} />
 						<button class="btn solid" type="submit">用这套做请帖</button>
@@ -266,6 +279,21 @@
 		font-weight: 600;
 		font-size: 22px;
 	}
+	h2 a {
+		text-decoration: none;
+	}
+	.shot {
+		position: relative;
+	}
+	/* 手机卡片左上角的「新人发 / 父母发」，电脑上隐藏（标题行右边有） */
+	.badge {
+		display: none;
+	}
+	/* 电脑 / 手机两套文案、两组筛选 */
+	.m,
+	.filters.bar {
+		display: none;
+	}
 	.who {
 		flex: none;
 		font-size: 13px;
@@ -396,63 +424,152 @@
 		text-decoration: none;
 	}
 
-	/* 手机 */
+	/* 641–720px 时顶栏还是 64px 高 */
+	@media (min-width: 641px) and (max-width: 720px) {
+		.filters.bar {
+			top: 64px !important;
+		}
+	}
+
+	/* 手机（方案 A · 双列网格）：首屏压短，筛选吸顶，模板两列，点卡片进预览页（预览页底部有「用这套做请帖」） */
 	@media (max-width: 720px) {
 		.wrap {
-			padding-left: 20px;
-			padding-right: 20px;
+			padding-left: 16px;
+			padding-right: 16px;
+		}
+		.pc,
+		.filters.in-hero,
+		.eyebrow,
+		.fan {
+			display: none;
+		}
+		.m {
+			display: inline;
 		}
 		.hero {
-			padding-top: 32px;
+			padding-top: 28px;
 			padding-bottom: 8px;
 		}
 		.hero-text {
 			flex-basis: 100%;
-			gap: 14px;
+			gap: 12px;
 		}
 		h1 {
-			font-size: 32px;
-			line-height: 1.35;
+			font-size: 28px;
+			line-height: 1.3;
+			font-weight: 700;
 		}
 		.lead {
 			font-size: 14px;
+			line-height: 1.7;
 		}
-		.chip {
-			height: 38px;
-			padding: 0 16px;
-			font-size: 14px;
-		}
-		/* 下面每张卡片都有手机图，首屏就不再摆三台了 */
-		.fan {
-			display: none;
-		}
-		.list {
-			grid-template-columns: minmax(0, 1fr);
-			gap: 44px;
-		}
-		.more {
-			min-height: 0;
-		}
-		/* 手机上一行放不下，改成三小列，序号在上 */
+		/* 三步：三个小块 */
 		.steps {
-			display: grid;
-			grid-template-columns: repeat(3, auto);
-			justify-content: start;
-			gap: 0 18px;
-			font-size: 13px;
+			gap: 6px;
+			margin-top: 4px;
+			font-size: 12px;
 		}
 		.steps li {
-			flex-direction: column;
-			gap: 2px;
+			gap: 4px;
+			padding: 6px 10px;
+			border-radius: 8px;
+			background: #f1ece4;
 		}
 		.steps li + li::before {
 			display: none;
+		}
+		.n {
+			font-size: 11px;
+		}
+
+		/* 筛选：吸在顶栏（56px）下面 */
+		.filters.bar {
+			position: sticky;
+			top: 56px;
+			z-index: 30;
+			display: flex;
+			flex-wrap: nowrap;
+			gap: 8px;
+			margin: 0;
+			padding: 12px 16px;
+			background: rgba(250, 248, 244, 0.96);
+			border-bottom: 1px solid #efe9df;
+		}
+		.chip {
+			height: 36px;
+			padding: 0 16px;
+			font-size: 14px;
+			background: #fff;
+		}
+
+		/* 两列卡片：只留图、名字、卖点，整张卡点进预览 */
+		.list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 20px 12px;
+			padding-top: 16px;
+			padding-bottom: 40px;
+			scroll-margin-top: 112px;
+		}
+		.card {
+			gap: 6px;
+		}
+		.shot {
+			height: 270px;
+			border-radius: 14px;
+		}
+		.shot img {
+			width: 104px;
+			height: 225px;
+			border-width: 4px;
+			border-radius: 16px;
+			box-shadow: 0 10px 24px rgba(31, 27, 23, 0.18);
+		}
+		.shot:hover img {
+			transform: none;
+		}
+		.badge {
+			display: block;
+			position: absolute;
+			left: 8px;
+			top: 8px;
+			padding: 2px 8px;
+			border-radius: 10px;
+			background: rgba(255, 255, 255, 0.85);
+			font-size: 11px;
+			color: var(--body);
+		}
+		.title {
+			margin-top: 2px;
+		}
+		h2 {
+			font-size: 16px;
+		}
+		.who,
+		.desc,
+		.actions {
+			display: none;
+		}
+		.tags {
+			font-size: 12px;
+			line-height: 1.5;
+		}
+		.more {
+			grid-column: 1 / -1;
+			min-height: 0;
+			padding: 20px;
+			border-radius: 16px;
+		}
+		.more .more-title {
+			font-size: 16px;
 		}
 		.foot {
 			flex-direction: column;
 			align-items: center;
 			text-align: center;
 			gap: 6px;
+			padding-top: 8px;
+			padding-bottom: 32px;
+			font-size: 12px;
 		}
 	}
 </style>
