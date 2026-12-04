@@ -28,20 +28,16 @@ rose-crimson 用的是克利夫兰艺术博物馆的扫描，标注 CC0。源图
 | rose-pink.webp | 玫红一枝 | 备用 | Redoute-rosa inermis.jpg |
 | rose-coral-spray.webp | 珊瑚色带叶 | 备用 | Rosa Damascena aurora 001.JPG |
 
-### 柠檬（地中海柠檬 lemon）与向日葵（向日葵田 sunflower）
+### 柠檬（地中海柠檬 lemon）
 
-19 世纪及更早的植物图谱，Commons 上都标为公有领域。抠图方式同上。
+19 世纪的植物图谱（Köhler《药用植物》），Commons 上标为公有领域。抠图方式同上。
 
 | 文件 | 画面 | 用在 | Commons 源文件 |
 | --- | --- | --- | --- |
 | lemon-branch.webp | 柠檬花枝（带花和叶，切口朝下） | 柠檬：开屏两侧倒挂、首屏、页脚 | Citrus limonum (Köhler).jpg |
 | lemon-fruit.webp | 整颗柠檬 | 柠檬：开屏挂着的果子、滚进来的果子、没有封面照时的占位 | 同上 |
 | lemon-half.webp | 切开的半个柠檬 | 柠檬：开屏左下、明信片邮票 | 同上 |
-| sunflower-besler.webp | 大向日葵正面（铜版手绘） | 向日葵：开屏右下、页脚 | Unidentified artist - Large Sunflower (Flos Solis Maior), plate 1 from part 5, B. Besler, *Hortus Eystettensis*（1613） |
-| sunflower-pair.webp | 两朵向日葵带叶 | 向日葵：开屏左下 | Gc4 helianthus annuus.jpg |
-| sunflower-side.webp | 侧面向日葵 | 向日葵：首屏照片右下 | American medicinal plants (Plate 83) (6025414321).jpg |
-| sunflower-big.webp | 向日葵一枝带花苞 | 备用（花瓣边上有少量白边） | Helianthus annuus00.jpg |
 
-海岛登机牌（boarding）全部用 CSS / SVG 画，不需要装饰图。
+向日葵田（sunflower）和海岛登机牌（boarding）里的花、飞机都是模板里用 SVG 画的，不需要装饰图。
 
 新加装饰图同样要确认可商用（公有领域、CC0 或自己画的），并补进上表。

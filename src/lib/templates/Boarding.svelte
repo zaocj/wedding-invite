@@ -1,8 +1,9 @@
 <!--
   海岛度假 · 登机牌
   天空蓝、海水青、珊瑚橘、沙滩米白，明亮的度假感。全部用 CSS / SVG 画，不需要额外图片。
-  开屏（src/lib/scripts/boarding.js）：云飘过 → 小飞机拖着名字横幅飞过 → 登机牌从打印口一格一格打出来 → 入境章盖下；
-  轻触后存根沿虚线撕掉落下、登机牌往上飞走，整块开屏向上收起。
+  开屏（src/lib/scripts/boarding.js）：卡通大飞机（机身写着两人名字）从左下飞进来，在上方巡航，云和气流往后掠
+  → 航空信封从飞机下面掉下来 → 翻面变成登机牌 → 入境章盖下；
+  轻触后飞机加速飞走，存根沿虚线撕掉落下、登机牌追着飞机飞走，整块开屏向上收起。
   字体：站酷快乐体（中文标题）+ Caveat（手写）+ 系统无衬线粗体（航班号、时间这类「票面字」）。
   JS 运行时才加的 class（play / open / go / in / shown / lock / on / has）写成 :global(...)。
 -->
@@ -29,6 +30,8 @@
 	/** 航班号：WED + 月日，如 WED0501 */
 	const flight = $derived(t.M ? `WED${pad(t.M)}${pad(t.D)}` : 'WED520');
 	const board = $derived(data.receptionTime || t.hm);
+	/** 机身上名字的字数，太长就压缩到机身条带里 */
+	const nmLen = $derived([...data.groom].length + [...data.bride].length + 2);
 
 	const letter = $derived(
 		data.letter?.length
@@ -86,42 +89,98 @@
 			<div class="sky" aria-hidden="true">
 				<i class="sun"></i>
 				<i class="cl c1"></i><i class="cl c2"></i><i class="cl c3"></i><i class="cl c4"></i>
-				<div class="tow">
-					<span class="ban"><span>{data.groom} ♥ {data.bride}</span></span>
-					<i class="rope"></i>
-					{@render plane('pl')}
-				</div>
+				<i class="spd s1"></i><i class="spd s2"></i><i class="spd s3"></i>
 				<div class="sea"><i class="foam"></i><i class="glint"></i></div>
 			</div>
-			<div class="slot" aria-hidden="true"><i></i></div>
-			<div class="clip">
-				<div class="pass">
-					<div class="p-top">
-						<b>喜帖航空</b><span>BOARDING PASS</span>
-					</div>
-					<div class="p-main">
-						<div class="route">
-							<p><b>LOVE</b><small>心动</small></p>
-							{@render plane('rt')}
-							<p><b>EVER</b><small>余生</small></p>
+
+			<!-- 卡通大飞机，机身写着两人的名字 -->
+			<div class="jet" aria-hidden="true">
+				<div class="jet-b">
+					<i class="puff p1"></i><i class="puff p2"></i><i class="puff p3"></i><i class="puff p4"></i>
+					<svg viewBox="0 0 320 170">
+						<g stroke="#13364c" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+							<path d="M156 90 206 40h24l-26 50z" fill="#0f93a3" />
+							<path d="M44 88C36 62 32 34 38 16c8-5 19-3 25 4l36 62z" fill="#ff7a59" />
+							<path d="M34 94 8 80l7-8 50 14z" fill="#ff9b80" />
+							<path d="M40 92c0-22 30-36 80-36h116c42 0 70 20 70 44s-28 36-70 36H112c-44 0-72-18-72-44z" fill="url(#bd-body)" />
+							<path d="M66 108h226c-6 12-26 28-56 28H112c-22 0-38-8-46-28z" fill="#ff7a59" />
+							<path d="M256 64c20 0 38 10 44 26h-38c-4-8-6-17-6-26z" fill="#8ee0f7" />
+							<g fill="#8ee0f7">
+								<circle cx="108" cy="84" r="9" /><circle cx="134" cy="84" r="9" /><circle cx="160" cy="84" r="9" />
+								<circle cx="186" cy="84" r="9" /><circle cx="212" cy="84" r="9" />
+							</g>
+							<path d="M150 112 210 162h28l-24-50z" fill="#17aebf" />
+						</g>
+						<g fill="#fff" opacity="0.85">
+							<circle cx="105" cy="81" r="2.6" /><circle cx="131" cy="81" r="2.6" /><circle cx="157" cy="81" r="2.6" />
+							<circle cx="183" cy="81" r="2.6" /><circle cx="209" cy="81" r="2.6" /><path d="M266 70c8 1 16 5 20 10" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" />
+						</g>
+						<path d="M51 40c-4-5-12-2-9 5 2 4 9 8 9 8s7-4 9-8c3-7-5-10-9-5z" fill="#fff" />
+						<text
+							class="jet-nm"
+							x="180"
+							y="130"
+							text-anchor="middle"
+							textLength={nmLen > 10 ? 200 : undefined}
+							lengthAdjust="spacingAndGlyphs">{data.groom} ♥ {data.bride}</text
+						>
+						<g class="prop">
+							<ellipse cx="308" cy="100" rx="5" ry="40" fill="#13364c" opacity="0.55" />
+						</g>
+						<circle cx="306" cy="100" r="8" fill="#ffd54a" stroke="#13364c" stroke-width="3.5" />
+						<defs>
+							<linearGradient id="bd-body" x1="0" y1="0" x2="0" y2="1">
+								<stop offset="0" stop-color="#ffffff" />
+								<stop offset="1" stop-color="#dcebf2" />
+							</linearGradient>
+						</defs>
+					</svg>
+				</div>
+			</div>
+
+			<!-- 邀请函：先是航空信封，翻过来是登机牌 -->
+			<div class="inv">
+				<div class="card">
+					<div class="face front">
+						<div class="env">
+							<span class="pa">PAR AVION · 航空信</span>
+							<i class="env-st" aria-hidden="true">{@render plane('st-pl')}</i>
+							<p class="ttl">婚礼邀请函</p>
+							<p class="ttl-en">Wedding Invitation</p>
+							<div class="addr">
+								<p><small>TO</small>亲爱的你</p>
+								<p><small>FROM</small>{data.groom} &amp; {data.bride}</p>
+							</div>
 						</div>
-						<dl class="info">
-							<div class="w2"><dt>旅客 Passengers</dt><dd>{data.groom} &amp; {data.bride}</dd></div>
-							<div><dt>航班 Flight</dt><dd>{flight}</dd></div>
-							<div><dt>日期 Date</dt><dd>{t.dateDot}</dd></div>
-							<div><dt>登机 Boarding</dt><dd>{board}</dd></div>
-							<div><dt>登机口 Gate</dt><dd>520</dd></div>
-							<div><dt>座位 Seat</dt><dd>1A·1B</dd></div>
-						</dl>
-						<div class="stamp" aria-hidden="true">
-							<span>JUST MARRIED</span>
-							<b>{t.M ? `${pad(t.M)}.${pad(t.D)}` : '♥'}</b>
-							<span>{t.Y || ''} ✈ 入境</span>
-						</div>
 					</div>
-					<div class="stub">
-						<i class="bars" aria-hidden="true"></i>
-						<p><b>{data.venue}</b><small>请于 {board} 前登机 · 祝旅途愉快</small></p>
+					<div class="face back pass">
+						<div class="p-top">
+							<b>喜帖航空</b><span>BOARDING PASS</span>
+						</div>
+						<div class="p-main">
+							<div class="route">
+								<p><b>LOVE</b><small>心动</small></p>
+								{@render plane('rt')}
+								<p><b>EVER</b><small>余生</small></p>
+							</div>
+							<dl class="info">
+								<div class="w2"><dt>旅客 Passengers</dt><dd>{data.groom} &amp; {data.bride}</dd></div>
+								<div><dt>航班 Flight</dt><dd>{flight}</dd></div>
+								<div><dt>日期 Date</dt><dd>{t.dateDot}</dd></div>
+								<div><dt>登机 Boarding</dt><dd>{board}</dd></div>
+								<div><dt>登机口 Gate</dt><dd>520</dd></div>
+								<div><dt>座位 Seat</dt><dd>1A·1B</dd></div>
+							</dl>
+							<div class="stamp" aria-hidden="true">
+								<span>JUST MARRIED</span>
+								<b>{t.M ? `${pad(t.M)}.${pad(t.D)}` : '♥'}</b>
+								<span>{t.Y || ''} ✈ 入境</span>
+							</div>
+						</div>
+						<div class="stub">
+							<i class="bars" aria-hidden="true"></i>
+							<p><b>{data.venue}</b><small>请于 {board} 前登机 · 祝旅途愉快</small></p>
+						</div>
 					</div>
 				</div>
 			</div>
@@ -380,13 +439,13 @@
 	.sky {
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(180deg, #5cc6ee 0%, var(--sky) 30%, var(--sky2) 70%, #fdf6e3 80%);
+		background: linear-gradient(180deg, #4cbff0 0%, var(--sky) 30%, var(--sky2) 70%, #fdf6e3 82%);
 	}
 	.sun {
 		position: absolute;
-		right: calc(var(--u) * 6);
-		top: calc(5vh + env(safe-area-inset-top, 0px));
-		width: calc(var(--u) * 22);
+		right: calc(var(--u) * 4);
+		top: calc(3vh + env(safe-area-inset-top, 0px));
+		width: calc(var(--u) * 20);
 		aspect-ratio: 1;
 		border-radius: 50%;
 		background: radial-gradient(circle, #fff6c2 0 40%, var(--sun) 41% 62%, rgba(255, 213, 74, 0) 63%);
@@ -398,34 +457,35 @@
 			transform: scale(1.08);
 		}
 	}
+	/* 云往后掠，显得飞机在往前飞 */
 	.sky > .cl {
 		opacity: 0.95;
 		animation: drift var(--sp) linear var(--dl) infinite;
 	}
 	.c1 {
 		--cw: calc(var(--u) * 30);
-		--sp: 26s;
-		--dl: -8s;
-		top: 12vh;
+		--sp: 9s;
+		--dl: -3s;
+		top: 30vh;
 	}
 	.c2 {
 		--cw: calc(var(--u) * 20);
-		--sp: 34s;
-		--dl: -22s;
-		top: 4vh;
-		opacity: 0.8 !important;
+		--sp: 13s;
+		--dl: -9s;
+		top: 3vh;
+		opacity: 0.75 !important;
 	}
 	.c3 {
 		--cw: calc(var(--u) * 36);
-		--sp: 30s;
-		--dl: -3s;
-		top: 70vh;
+		--sp: 7s;
+		--dl: -1s;
+		top: 72vh;
 	}
 	.c4 {
 		--cw: calc(var(--u) * 24);
-		--sp: 22s;
-		--dl: -14s;
-		top: 62vh;
+		--sp: 11s;
+		--dl: -6s;
+		top: 58vh;
 	}
 	@keyframes drift {
 		from {
@@ -435,12 +495,49 @@
 			left: -45%;
 		}
 	}
+	.spd {
+		position: absolute;
+		left: 100%;
+		width: calc(var(--u) * 22);
+		height: 2px;
+		border-radius: 2px;
+		background: linear-gradient(90deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0));
+		opacity: 0;
+	}
+	.s1 {
+		top: 12vh;
+	}
+	.s2 {
+		top: 21vh;
+	}
+	.s3 {
+		top: 28vh;
+	}
+	#bd-cv:global(.play) .spd {
+		animation: whoosh 1.1s linear infinite;
+	}
+	#bd-cv:global(.play) .s2 {
+		animation-delay: 0.4s;
+	}
+	#bd-cv:global(.play) .s3 {
+		animation-delay: 0.75s;
+	}
+	@keyframes whoosh {
+		0% {
+			opacity: 1;
+			transform: translateX(0);
+		}
+		100% {
+			opacity: 1;
+			transform: translateX(calc(-100vw - var(--u) * 30));
+		}
+	}
 	.sea {
 		position: absolute;
 		left: 0;
 		right: 0;
 		bottom: 0;
-		height: 16vh;
+		height: 14vh;
 		background: linear-gradient(180deg, #3fd0d6 0%, var(--teal) 40%, var(--deep) 100%);
 	}
 	.foam {
@@ -471,141 +568,260 @@
 		background:
 			radial-gradient(7px 1.2px at 50% 50%, rgba(255, 255, 255, 0.75) 90%, transparent) 0 0 / 64px 20px,
 			radial-gradient(5px 1px at 50% 50%, rgba(255, 255, 255, 0.6) 90%, transparent) 30px 10px / 52px 20px;
-		mask: linear-gradient(180deg, transparent, #000 30%, transparent);
-		-webkit-mask: linear-gradient(180deg, transparent, #000 30%, transparent);
 		animation: glint 7s linear infinite;
 	}
 
-	/* 小飞机拖横幅 */
-	.tow {
-		position: absolute;
-		top: calc(11vh + env(safe-area-inset-top, 0px));
-		left: calc(var(--u) * -150);
-		display: flex;
-		align-items: center;
-		height: calc(var(--u) * 14);
-	}
-	#bd-cv:global(.play) .tow {
-		animation: fly 9s linear 0.3s infinite;
-	}
-	@keyframes fly {
-		0% {
-			left: calc(var(--u) * -150);
-			transform: translateY(0);
-		}
-		20% {
-			transform: translateY(-6px);
-		}
-		40% {
-			transform: translateY(4px);
-		}
-		62% {
-			left: 105%;
-			transform: translateY(-4px);
-		}
-		100% {
-			left: 105%;
-		}
-	}
-	.ban {
-		display: block;
-		padding: calc(var(--u) * 2) calc(var(--u) * 5) calc(var(--u) * 2) calc(var(--u) * 7);
-		background: #fff;
-		clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 5% 50%);
-		box-shadow: inset 0 -3px 0 var(--coral);
-		transform-origin: 100% 50%;
-		animation: flap 0.7s ease-in-out infinite alternate;
-		white-space: nowrap;
-	}
-	.ban span {
-		font: 400 calc(var(--u) * 5.4) / 1.2 var(--fun);
-		color: var(--coral);
-		letter-spacing: 0.06em;
-	}
-	@keyframes flap {
-		from {
-			transform: perspective(300px) rotateY(-8deg) skewY(-2deg);
-		}
-		to {
-			transform: perspective(300px) rotateY(8deg) skewY(2deg);
-		}
-	}
-	.rope {
-		width: calc(var(--u) * 9);
-		height: 1.5px;
-		background: rgba(19, 54, 76, 0.5);
-	}
-	.pl {
-		width: calc(var(--u) * 30);
-		filter: drop-shadow(0 4px 4px rgba(13, 110, 134, 0.25));
-	}
-
-	/* 打印口 */
-	.slot {
+	/* 大飞机：从左下飞进来，停在上方巡航，螺旋桨转、尾巴冒白烟 */
+	.jet {
 		position: absolute;
 		left: 50%;
-		top: calc(27vh + env(safe-area-inset-top, 0px));
+		top: calc(4vh + env(safe-area-inset-top, 0px));
 		z-index: 3;
 		width: calc(var(--u) * 92);
-		height: calc(var(--u) * 6);
-		transform: translateX(-50%);
-		border-radius: calc(var(--u) * 3);
-		background: linear-gradient(180deg, #fff, #dbe8ee);
-		box-shadow:
-			0 6px 14px rgba(19, 54, 76, 0.2),
-			inset 0 -2px 0 rgba(19, 54, 76, 0.12);
+		margin-left: calc(var(--u) * -48);
+		transform: translate(-130vw, 22vh) rotate(14deg) scale(0.7);
 	}
-	.slot i {
-		position: absolute;
-		left: 4%;
-		right: 4%;
-		top: 50%;
-		height: 3px;
-		margin-top: -1.5px;
-		border-radius: 3px;
-		background: var(--ink);
+	#bd-cv:global(.play) .jet {
+		animation: jet-in 1.8s cubic-bezier(0.25, 0.9, 0.35, 1.08) 0.2s forwards;
 	}
-	#bd-cv:global(.play) .slot {
-		animation: buzz 0.12s linear 1.7s 15;
-	}
-	@keyframes buzz {
-		50% {
-			transform: translateX(-50%) translateY(1px);
+	@keyframes jet-in {
+		60% {
+			transform: translate(4vw, -1vh) rotate(-4deg) scale(1.02);
+		}
+		100% {
+			transform: none;
 		}
 	}
-	.clip {
-		position: absolute;
-		left: 0;
-		right: 0;
-		top: calc(27vh + var(--u) * 3 + env(safe-area-inset-top, 0px));
-		bottom: 0;
-		z-index: 2;
-		clip-path: inset(0 -50vw -100vh -50vw);
+	.jet-b {
+		position: relative;
 	}
-	#bd-cv:global(.open) .clip {
-		clip-path: none;
+	#bd-cv:global(.play) .jet-b {
+		animation: cruise 2.4s ease-in-out 2s infinite alternate;
+	}
+	@keyframes cruise {
+		0% {
+			transform: translateY(0) rotate(-1deg);
+		}
+		100% {
+			transform: translateY(calc(var(--u) * -2.5)) rotate(1.5deg);
+		}
+	}
+	.jet svg {
+		position: relative;
+		display: block;
+		width: 100%;
+		height: auto;
+		overflow: visible;
+		filter: drop-shadow(0 12px 14px rgba(13, 80, 110, 0.25));
+	}
+	.jet-nm {
+		font: 400 21px var(--fun);
+		fill: #fff;
+		letter-spacing: 1px;
+	}
+	.prop {
+		transform-box: fill-box;
+		transform-origin: center;
+		animation: prop 0.16s linear infinite;
+	}
+	@keyframes prop {
+		50% {
+			transform: scaleY(0.15);
+		}
+	}
+	.puff {
+		position: absolute;
+		left: 6%;
+		top: 50%;
+		width: calc(var(--u) * 7);
+		aspect-ratio: 1;
+		border-radius: 50%;
+		background: #fff;
+		opacity: 0;
+	}
+	#bd-cv:global(.play) .puff {
+		animation: puff 1.6s ease-out infinite;
+	}
+	#bd-cv:global(.play) .p2 {
+		animation-delay: 0.4s;
+	}
+	#bd-cv:global(.play) .p3 {
+		animation-delay: 0.8s;
+	}
+	#bd-cv:global(.play) .p4 {
+		animation-delay: 1.2s;
+	}
+	@keyframes puff {
+		0% {
+			opacity: 0.95;
+			transform: translate(0, 0) scale(0.4);
+		}
+		100% {
+			opacity: 0;
+			transform: translate(calc(var(--u) * -34), calc(var(--u) * 3)) scale(1.8);
+		}
+	}
+	#bd-cv:global(.open) .jet {
+		animation: jet-out 1.1s cubic-bezier(0.5, 0, 0.8, 0.4) forwards;
+	}
+	@keyframes jet-out {
+		from {
+			transform: none;
+		}
+		to {
+			transform: translate(130vw, -26vh) rotate(-16deg) scale(1.2);
+		}
 	}
 
-	/* 登机牌 */
+	/* 邀请函：从飞机肚子下面掉下来，翻面 */
+	.inv {
+		position: absolute;
+		left: 50%;
+		top: calc(33vh + env(safe-area-inset-top, 0px));
+		z-index: 2;
+		width: calc(var(--u) * 84);
+		margin-left: calc(var(--u) * -42);
+		perspective: 1400px;
+		opacity: 0;
+	}
+	#bd-cv:global(.play) .inv {
+		animation: drop 1.2s cubic-bezier(0.3, 1.25, 0.5, 1) 1.9s forwards;
+	}
+	@keyframes drop {
+		0% {
+			opacity: 1;
+			transform: translateY(-16vh) scale(0.12) rotate(-25deg);
+		}
+		100% {
+			opacity: 1;
+			transform: none;
+		}
+	}
+	.card {
+		display: grid;
+		transform-style: preserve-3d;
+	}
+	#bd-cv:global(.play) .card {
+		animation: flip 1.1s cubic-bezier(0.5, 0, 0.3, 1.15) 3.4s forwards;
+	}
+	@keyframes flip {
+		0% {
+			transform: none;
+		}
+		50% {
+			transform: rotateY(90deg) scale(1.08);
+		}
+		100% {
+			transform: rotateY(180deg);
+		}
+	}
+	.face {
+		grid-area: 1 / 1;
+		-webkit-backface-visibility: hidden;
+		backface-visibility: hidden;
+	}
+	.back {
+		transform: rotateY(180deg);
+	}
+	/* 航空信封：红蓝斜纹边 */
+	.front {
+		display: flex;
+		padding: calc(var(--u) * 2.6);
+		border-radius: calc(var(--u) * 3);
+		background: repeating-linear-gradient(
+			135deg,
+			var(--coral) 0 calc(var(--u) * 4),
+			#fff calc(var(--u) * 4) calc(var(--u) * 6),
+			var(--teal) calc(var(--u) * 6) calc(var(--u) * 10),
+			#fff calc(var(--u) * 10) calc(var(--u) * 12)
+		);
+		box-shadow: 0 18px 30px rgba(19, 54, 76, 0.22);
+	}
+	.env {
+		position: relative;
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		padding: calc(var(--u) * 6) calc(var(--u) * 6);
+		border-radius: calc(var(--u) * 1.6);
+		background: #fffdf7;
+	}
+	.pa {
+		position: absolute;
+		left: calc(var(--u) * 5);
+		top: calc(var(--u) * 5);
+		padding: calc(var(--u) * 1) calc(var(--u) * 2.4);
+		border: 1.5px solid var(--deep);
+		border-radius: 4px;
+		font: 800 calc(var(--u) * 2.6) / 1 var(--sans);
+		letter-spacing: 0.16em;
+		color: var(--deep);
+	}
+	.env-st {
+		position: absolute;
+		right: calc(var(--u) * 5);
+		top: calc(var(--u) * 4);
+		display: grid;
+		place-items: center;
+		width: calc(var(--u) * 15);
+		height: calc(var(--u) * 18);
+		background: var(--sky);
+		outline: 2px dashed #fff;
+		outline-offset: -4px;
+		box-shadow: 0 0 0 3px #fff, 0 2px 6px rgba(19, 54, 76, 0.2);
+		transform: rotate(5deg);
+	}
+	.env-st :global(.st-pl) {
+		width: 80%;
+	}
+	.ttl {
+		margin-top: calc(var(--u) * 8);
+		text-align: center;
+		font: 400 calc(var(--u) * 10) / 1.2 var(--fun);
+		letter-spacing: 0.1em;
+		color: var(--ink);
+	}
+	.ttl-en {
+		text-align: center;
+		font: 600 calc(var(--u) * 6.6) / 1.2 var(--hand);
+		color: var(--coral);
+	}
+	.addr {
+		margin-top: calc(var(--u) * 7);
+		display: grid;
+		gap: calc(var(--u) * 3);
+	}
+	.addr p {
+		display: flex;
+		align-items: baseline;
+		gap: calc(var(--u) * 3);
+		padding-bottom: calc(var(--u) * 1.6);
+		border-bottom: 1.5px dashed var(--line);
+		font: 400 calc(var(--u) * 5) / 1.2 var(--fun);
+		color: var(--ink);
+	}
+	.addr small {
+		flex: none;
+		width: calc(var(--u) * 12);
+		font: 800 calc(var(--u) * 2.6) / 1 var(--sans);
+		letter-spacing: 0.16em;
+		color: var(--mute);
+	}
+
+	/* 登机牌（信封背面） */
 	.pass {
 		position: relative;
-		width: calc(var(--u) * 84);
-		margin: 0 auto;
-		border-radius: 0 0 calc(var(--u) * 3) calc(var(--u) * 3);
+		border-radius: calc(var(--u) * 3);
 		background: #fff;
-		box-shadow: 0 16px 30px rgba(19, 54, 76, 0.2);
-		transform: translateY(-102%);
-	}
-	@keyframes print {
-		to {
-			transform: translateY(0);
-		}
+		box-shadow: 0 18px 30px rgba(19, 54, 76, 0.22);
 	}
 	.p-top {
 		display: flex;
 		align-items: baseline;
 		justify-content: space-between;
 		padding: calc(var(--u) * 3) calc(var(--u) * 5);
+		border-radius: calc(var(--u) * 3) calc(var(--u) * 3) 0 0;
 		background: var(--teal);
 		color: #fff;
 	}
@@ -643,7 +859,7 @@
 		letter-spacing: 0.3em;
 		padding-left: 0.3em;
 	}
-	.rt {
+	.route :global(.rt) {
 		width: calc(var(--u) * 16);
 		filter: drop-shadow(0 0 0.5px var(--ink)) drop-shadow(0 0 0.5px var(--ink));
 	}
@@ -680,6 +896,7 @@
 		position: absolute;
 		right: calc(var(--u) * 3);
 		bottom: calc(var(--u) * -9);
+		z-index: 2;
 		width: calc(var(--u) * 25);
 		aspect-ratio: 1;
 		display: grid;
@@ -690,7 +907,6 @@
 		box-shadow:
 			inset 0 0 0 3px #fff,
 			inset 0 0 0 4.5px var(--coral);
-		z-index: 2;
 		color: var(--coral);
 		opacity: 0;
 		transform: rotate(-16deg) scale(2.4);
@@ -704,7 +920,7 @@
 		font: 800 calc(var(--u) * 7) / 1.05 var(--sans);
 	}
 	#bd-cv:global(.play) .stamp {
-		animation: thump 0.45s cubic-bezier(0.5, 0, 0.7, 1.4) 3.8s forwards;
+		animation: thump 0.45s cubic-bezier(0.5, 0, 0.7, 1.4) 4.6s forwards;
 	}
 	@keyframes thump {
 		70% {
@@ -714,16 +930,6 @@
 		100% {
 			opacity: 0.88;
 			transform: rotate(-16deg) scale(1);
-		}
-	}
-	#bd-cv:global(.play) .pass {
-		animation:
-			print 1.8s steps(9, end) 1.7s forwards,
-			jolt 0.25s ease 4.1s;
-	}
-	@keyframes jolt {
-		40% {
-			transform: translateY(3px);
 		}
 	}
 	/* 存根：上面一条虚线和两个半圆缺口 */
@@ -771,7 +977,7 @@
 		font: 500 calc(var(--u) * 2.6) / 1.4 var(--sans);
 		color: var(--mute);
 	}
-	/* 轻触：存根撕下落下，登机牌飞走 */
+	/* 轻触：存根撕下落下，登机牌追着飞机飞走 */
 	#bd-cv:global(.open) .stub {
 		animation: tear 1s cubic-bezier(0.5, 0, 0.8, 0.5) forwards;
 	}
@@ -784,15 +990,17 @@
 			opacity: 0;
 		}
 	}
-	#bd-cv:global(.open) .pass {
+	#bd-cv:global(.open) .inv {
 		animation: away 1s cubic-bezier(0.6, 0, 0.4, 1) 0.35s both;
 	}
 	@keyframes away {
 		from {
-			transform: translateY(0);
+			opacity: 1;
+			transform: none;
 		}
 		to {
-			transform: translateY(-120vh) rotate(-10deg);
+			opacity: 1;
+			transform: translate(60vw, -110vh) rotate(16deg);
 		}
 	}
 	.cv-tap {
@@ -816,8 +1024,8 @@
 	}
 	#bd-cv:global(.play) .cv-tap {
 		animation:
-			fade 0.8s ease 4.4s forwards,
-			bob 2.2s ease-in-out 5.2s infinite;
+			fade 0.8s ease 5s forwards,
+			bob 2.2s ease-in-out 5.8s infinite;
 	}
 	#bd-cv:global(.open) .cv-tap {
 		animation: none;

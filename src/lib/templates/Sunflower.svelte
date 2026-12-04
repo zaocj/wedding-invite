@@ -1,9 +1,9 @@
 <!--
-  向日葵田 · 暖黄天空、太阳、整片花田
-  前景的大向日葵是古籍植物插画（Besler《艾希施泰特花园》1613 等，公有领域）抠成的透明 webp，放在 COS assets/flowers/（decorUrl，见 docs/DECOR.md）；
-  花田里的小向日葵是下面 <symbol id="sf-h"> 画的 SVG。
-  开屏（src/lib/scripts/sunflower.js）：太阳从山后升起、天变亮 → 低着头的向日葵从中间往两边依次抬头转向太阳
-  → 前景大向日葵长出来 → 名字逐字写出 → 蜜蜂飞进来；轻触后前景的花往两边分开、镜头推进花田，阳光一闪。
+  向日葵田 · 蓝天、太阳、一整片鲜亮的向日葵
+  向日葵全部是下面 <defs> 里用 SVG 画的（花瓣渐变 + 黄金角排列的花盘种子），不用外部图片。
+  开屏（src/lib/scripts/sunflower.js）：花茎从底下长上来 → 绿色花萼张开 → 两层花瓣一片片绽放、花盘旋转着长大
+  → 身后花田的向日葵从中间往两边冒出来 → 名字逐字写出 → 花瓣飘落、蜜蜂飞过；
+  轻触后镜头一路推进花盘，阳光一闪，露出正文。
   字体：长藏（中文手写名字）+ Caveat（英文手写）+ Cormorant（数字）+ 思源宋体。
   JS 运行时才加的 class（play / open / in / shown / lock / on / has）写成 :global(...)。
 -->
@@ -11,7 +11,7 @@
 	import type { TemplateProps } from './types';
 	import { albumOptions, autoScrollAttr, normalize } from './types';
 	import Album from './Album.svelte';
-	import { decorUrl, fontCssUrls, withMedia } from '$lib/media';
+	import { fontCssUrls, withMedia } from '$lib/media';
 	import { amapUrl, dateTexts } from './format';
 	import { ICP_URL, icpNumber } from '$lib/site';
 	import Credit from './Credit.svelte';
@@ -27,12 +27,27 @@
 	const gallery = $derived(data.gallery.slice(0, album.max));
 
 	const pad = (n: number) => String(n).padStart(2, '0');
-	const f = (name: string) => decorUrl(`flowers/${name}.webp`);
 
-	/** 花瓣角度 */
-	const petals = Array.from({ length: 18 }, (_, i) => i * 20);
+	/* ---- 向日葵的形状（viewBox -100 -100 200 200，花心在原点） ---- */
+	/** 一片花瓣：从半径 38 处的花盘边长出去，L 长、w 半宽 */
+	const petal = (L: number, w: number) =>
+		`M0-38C${w} ${-38 - L * 0.3} ${w * 0.75} ${-38 - L * 0.78} 0 ${-38 - L}C${-w * 0.75} ${-38 - L * 0.78} ${-w} ${-38 - L * 0.3} 0-38z`;
+	/** 外层 22 片（深橙），内层 22 片（亮黄），长短略有错落 */
+	const backPetals = Array.from({ length: 22 }, (_, i) => ({ a: i * (360 / 22) + 8, d: petal(56 + ((i * 7) % 5), 9.5) }));
+	const frontPetals = Array.from({ length: 22 }, (_, i) => ({ a: i * (360 / 22), d: petal(50 + ((i * 5) % 4), 8.5) }));
+	/** 绿色花萼 */
+	const sepals = Array.from({ length: 16 }, (_, i) => i * 22.5 + 11);
+	/** 花盘种子：黄金角螺旋，中心偏绿、往外变深褐 */
+	const seeds = Array.from({ length: 360 }, (_, n) => {
+		const r = 2.08 * Math.sqrt(n + 1);
+		const a = (n * 137.508 * Math.PI) / 180;
+		/** 伪随机取色，避免按序号取色排出螺旋臂 */
+		const h = Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1;
+		const c = r < 9 ? (h < 0.5 ? '#86a83a' : '#5d7d22') : r > 35 ? (h < 0.55 ? '#b86b1c' : '#7a420e') : h < 0.3 ? '#8a5418' : h < 0.75 ? '#4a2a08' : '#2f1904';
+		return { x: +(r * Math.cos(a)).toFixed(1), y: +(r * Math.sin(a)).toFixed(1), r: +(0.95 + (r / 40) * 0.75).toFixed(2), c };
+	});
 
-	/** 花田三排：x 横向位置 %，y 花头离顶部 vh，s 花头大小（u），h 花茎长（u），d 抬头延迟（从中间往两边） */
+	/** 花田三排：x 横向位置 %，y 花头离顶部 vh，s 花头大小（u），h 花茎长（u），d 冒出来的延迟（从中间往两边） */
 	type Bloom = { x: number; y: number; s: number; h: number; d: string; face: number };
 	function row(n: number, y: number, s: number, h: number, seed: number): Bloom[] {
 		return Array.from({ length: n }, (_, i) => {
@@ -43,22 +58,29 @@
 				y: y + (((i * 53 + seed) % 5) - 2) * 0.6,
 				s: s * (0.9 + ((i * 29 + seed) % 4) * 0.06),
 				h,
-				d: (1.5 + dist * 1.1 + seed * 0.05).toFixed(2),
-				face: Math.round((50 - x) * 0.35)
+				d: (2.3 + dist * 1.0 + seed * 0.06).toFixed(2),
+				face: Math.round((50 - x) * 0.3)
 			};
 		});
 	}
-	const field = [row(11, 56, 6, 26, 1), row(8, 63.5, 9.5, 36, 3), row(6, 73, 14, 60, 5)];
+	const field = [row(11, 61, 6.5, 26, 1), row(8, 68.5, 10, 36, 3), row(6, 79, 15, 60, 5)];
 	/** 每排花下面一层叶丛，盖住花茎下半截；越靠前叶子越大、颜色越深 */
 	const leafTile = (a: string, b: string) =>
 		`url("data:image/svg+xml,${encodeURIComponent(
 			`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40'><g fill='${a}'><path d='M6 40C0 26 6 12 19 6c3 15-2 26-13 34z'/><path d='M39 40c-6-16 2-30 17-35 2 16-4 28-17 35z'/></g><g fill='${b}'><path d='M20 40c0-14 8-23 19-27 0 14-7 23-19 27z'/><path d='M-4 40c2-10 5-15 10-19 2 9-1 15-10 19z'/><path d='M56 40c2-10 5-15 10-19 2 9-1 15-10 19z'/></g></svg>`
 		)}")`;
 	const hedges = [
-		{ top: 58.5, tile: 5, a: '#8fbb4f', b: '#7aa843', fill: '#7aa843' },
-		{ top: 67, tile: 8, a: '#6f9e3c', b: '#5d8b32', fill: '#5d8b32' },
-		{ top: 78.5, tile: 12, a: '#56852e', b: '#457224', fill: '#457224' }
+		{ top: 63.5, tile: 5, a: '#8cc63f', b: '#74b236', fill: '#74b236' },
+		{ top: 72, tile: 8, a: '#66a832', b: '#55962a', fill: '#55962a' },
+		{ top: 84, tile: 12, a: '#4d9128', b: '#3e7d20', fill: '#3e7d20' }
 	].map((h) => ({ ...h, bg: leafTile(h.a, h.b) }));
+	/** 飘落的花瓣 */
+	const drift = Array.from({ length: 9 }, (_, i) => ({
+		x: 6 + ((i * 41) % 88),
+		d: (3.2 + ((i * 0.83) % 5)).toFixed(2),
+		s: (7 + ((i * 3) % 5)).toFixed(1),
+		r: (i * 47) % 360
+	}));
 
 	const letter = $derived(
 		data.letter?.length
@@ -99,19 +121,48 @@
 <div class={['root', preview && 'preview shown']} data-autoscroll={autoScrollAttr(data.autoScroll, preview)}>
 	<svg class="defs" width="0" height="0" aria-hidden="true">
 		<defs>
-			<pattern id="sf-dots" width="4" height="4" patternUnits="userSpaceOnUse">
-				<circle cx="2" cy="2" r="0.9" fill="#8d5a1d" />
+			<linearGradient id="sfp-b" x1="0" y1="1" x2="0" y2="0">
+				<stop offset="0" stop-color="#e86a00" />
+				<stop offset="0.45" stop-color="#ff9a00" />
+				<stop offset="1" stop-color="#ffb81c" />
+			</linearGradient>
+			<linearGradient id="sfp-f" x1="0" y1="1" x2="0" y2="0">
+				<stop offset="0" stop-color="#ff9800" />
+				<stop offset="0.3" stop-color="#ffc400" />
+				<stop offset="0.85" stop-color="#ffdb3a" />
+				<stop offset="1" stop-color="#ffe777" />
+			</linearGradient>
+			<radialGradient id="sfd">
+				<stop offset="0" stop-color="#a6cf3c" />
+				<stop offset="0.2" stop-color="#6f8f22" />
+				<stop offset="0.36" stop-color="#4b2c0a" />
+				<stop offset="0.86" stop-color="#3a2006" />
+				<stop offset="1" stop-color="#7a420e" />
+			</radialGradient>
+			<linearGradient id="sfl" x1="0" y1="0" x2="1" y2="0">
+				<stop offset="0" stop-color="#3a8420" />
+				<stop offset="1" stop-color="#7cc242" />
+			</linearGradient>
+			<pattern id="sf-dots" width="5" height="5" patternUnits="userSpaceOnUse">
+				<circle cx="2.5" cy="2.5" r="1.3" fill="#a8692a" />
 			</pattern>
-			<symbol id="sf-h" viewBox="-50 -50 100 100">
-				<g fill="#ee9a17">
-					{#each petals as a (a)}<path d="M0-19C7-29 6-41 0-48C-6-41-7-29 0-19z" transform="rotate({a + 10})" />{/each}
-				</g>
-				<g fill="#fac52c">
-					{#each petals as a (a)}<path d="M0-18C7-27 6-38 0-45C-6-38-7-27 0-18z" transform="rotate({a})" />{/each}
-				</g>
-				<circle r="21" fill="#6b3d12" />
-				<circle r="21" fill="url(#sf-dots)" />
-				<circle r="12" fill="#4a280b" />
+			<!-- 简化版：花田、小图标用 -->
+			<symbol id="sf-h" viewBox="-100 -100 200 200">
+				{#each backPetals as p, i (i)}{#if i % 2 === 0}<path d={p.d} fill="url(#sfp-b)" transform="rotate({p.a})" />{/if}{/each}
+				{#each frontPetals as p, i (i)}{#if i % 2 === 0}<path d={p.d} fill="url(#sfp-f)" transform="rotate({p.a + 8})" />{/if}{/each}
+				{#each frontPetals as p, i (i)}{#if i % 2 === 1}<path d={p.d} fill="url(#sfp-f)" transform="rotate({p.a})" />{/if}{/each}
+				<circle r="42" fill="url(#sfd)" />
+				<circle r="40" fill="url(#sf-dots)" opacity="0.7" />
+				<circle r="13" fill="#7fa33a" />
+			</symbol>
+			<!-- 完整版：页脚、首屏 -->
+			<symbol id="sf-f" viewBox="-100 -100 200 200">
+				{#each sepals as a (a)}<path d="M0-34L7-50 0-66-7-50z" fill="#5f9e2f" transform="rotate({a})" />{/each}
+				{#each backPetals as p, i (i)}<path d={p.d} fill="url(#sfp-b)" transform="rotate({p.a})" />{/each}
+				{#each frontPetals as p, i (i)}<path d={p.d} fill="url(#sfp-f)" transform="rotate({p.a})" />{/each}
+				<circle r="42" fill="url(#sfd)" />
+				{#each seeds as s, i (i)}<circle cx={s.x} cy={s.y} r={s.r} fill={s.c} />{/each}
+				<circle r="41" fill="none" stroke="#d9781a" stroke-width="2.4" stroke-dasharray="1.4 2.6" />
 			</symbol>
 		</defs>
 	</svg>
@@ -119,7 +170,9 @@
 	{#if !preview}
 		<div id="sf-cv" data-cover role="button" tabindex="0" aria-label="轻触，走进花田">
 			<div class="scene">
-				<div class="sky" aria-hidden="true"><i class="day"></i></div>
+				<div class="sky" aria-hidden="true">
+					<i class="cld c1"></i><i class="cld c2"></i><i class="cld c3"></i>
+				</div>
 				<div class="sun" aria-hidden="true"><i class="rays"></i><i class="disc"></i></div>
 				<div class="title">
 					<p class="kick">Here comes the sun</p>
@@ -135,7 +188,7 @@
 					{#each field as r, ri (ri)}
 						<div class="row">
 							{#each r as b, i (i)}
-								<span class="fl" style="left:{b.x}%;top:{b.y}vh;--s:{b.s};--h:{b.h};--d:{b.d}s;--face:{b.face}deg;--dr:{b.x < 50 ? -105 : 105}deg">
+								<span class="fl" style="left:{b.x}%;top:{b.y}vh;--s:{b.s};--h:{b.h};--d:{b.d}s;--face:{b.face}deg">
 									<i class="stem"></i>
 									<svg class="hf"><use href="#sf-h" /></svg>
 								</span>
@@ -144,8 +197,34 @@
 						<i class="hedge" style="top:{hedges[ri].top}vh;--t:calc(var(--u) * {hedges[ri].tile});--leaf:{hedges[ri].bg};--fill:{hedges[ri].fill}"></i>
 					{/each}
 				</div>
-				<span class="big l" aria-hidden="true"><img src={f('sunflower-pair')} alt="" /></span>
-				<span class="big r" aria-hidden="true"><img src={f('sunflower-besler')} alt="" /></span>
+				<!-- 主角：一朵大向日葵 -->
+				<div class="hero-f" aria-hidden="true">
+					<i class="hstem"></i>
+					<svg class="hleaf l" viewBox="0 0 120 50"><g transform="translate(120 0) scale(-1 1)"><path d="M0 26C24-4 72-8 120 12 80 36 32 46 0 26z" fill="url(#sfl)" /><path d="M4 26C40 16 80 14 114 13" stroke="#3f7f22" stroke-width="2" fill="none" /></g></svg>
+					<svg class="hleaf r" viewBox="0 0 120 50"><path d="M0 26C24-4 72-8 120 12 80 36 32 46 0 26z" fill="url(#sfl)" /><path d="M4 26C40 16 80 14 114 13" stroke="#3f7f22" stroke-width="2" fill="none" /></svg>
+					<div class="hhead">
+						<div class="hsw">
+							<svg viewBox="-100 -100 200 200">
+								<g class="sep">
+									{#each sepals as a (a)}<g transform="rotate({a})"><path d="M0-34L7-50 0-66-7-50z" fill="#5f9e2f" /></g>{/each}
+								</g>
+								{#each backPetals as p, i (i)}<g transform="rotate({p.a})"><path class="pt" style="--i:{i}" d={p.d} fill="url(#sfp-b)" /></g>{/each}
+								{#each frontPetals as p, i (i)}<g transform="rotate({p.a})"><path class="pt f" style="--i:{i}" d={p.d} fill="url(#sfp-f)" /></g>{/each}
+								<g class="disk">
+									<circle r="42" fill="url(#sfd)" />
+									<g class="seeds">
+										{#each seeds as s, i (i)}<circle cx={s.x} cy={s.y} r={s.r} fill={s.c} />{/each}
+									</g>
+									<circle r="41" fill="none" stroke="#d9781a" stroke-width="2.4" stroke-dasharray="1.4 2.6" />
+									<ellipse cx="-14" cy="-18" rx="18" ry="10" fill="#fff" opacity="0.07" transform="rotate(-30)" />
+								</g>
+							</svg>
+						</div>
+					</div>
+				</div>
+				{#each drift as p, i (i)}
+					<svg class="drift" style="left:{p.x}%;--d:{p.d}s;--s:{p.s};--r:{p.r}deg" viewBox="-12 -100 24 64" aria-hidden="true"><path d={frontPetals[0].d} fill="url(#sfp-f)" /></svg>
+				{/each}
 				<i class="bee b1" aria-hidden="true"></i>
 				<i class="bee b2" aria-hidden="true"></i>
 			</div>
@@ -169,10 +248,10 @@
 					{#if data.coverPhoto}
 						<img src={data.coverPhoto} alt="{data.groom}和{data.bride}" />
 					{:else}
-						<div class="h-ph" aria-hidden="true"><svg><use href="#sf-h" /></svg></div>
+						<div class="h-ph" aria-hidden="true"><svg><use href="#sf-f" /></svg></div>
 					{/if}
 				</div>
-				<span class="h-fl" aria-hidden="true"><img src={f('sunflower-side')} alt="" /></span>
+				<svg class="h-fl" aria-hidden="true"><use href="#sf-f" /></svg>
 			</div>
 			<p class="h-dt rs" style="--d:.6s">{t.dateYMD} · {t.weekZh}{data.city ? ` · ${data.city}` : ''}</p>
 		</section>
@@ -296,7 +375,7 @@
 		{/if}
 
 		<footer>
-			<span class="ft-f" aria-hidden="true"><img src={f('sunflower-besler')} alt="" loading="lazy" /></span>
+			<svg class="ft-f" aria-hidden="true"><use href="#sf-f" /></svg>
 			<p class="ty rv">Thank you for the sunshine</p>
 			<p class="ft rv">{data.groom} &amp; {data.bride}<small>{[t.dateDot, data.venue].filter(Boolean).join(' · ')}</small></p>
 			<Credit show={data.credit} {preview} />
@@ -368,8 +447,8 @@
 		overflow: hidden;
 		cursor: pointer;
 		outline: none;
-		background: #ffe1b0;
-		transition: opacity 0.6s ease 0.8s;
+		background: #bfe8ff;
+		transition: opacity 0.6s ease 0.9s;
 	}
 	#sf-cv:global(.open) {
 		opacity: 0;
@@ -378,67 +457,100 @@
 	.scene {
 		position: absolute;
 		inset: 0;
-		transform-origin: 50% 70%;
-		transition: transform 1.4s cubic-bezier(0.6, 0, 0.3, 1);
 	}
-	#sf-cv:global(.open) .scene {
-		transform: scale(2.2) translateY(6%);
-	}
-	/* 天：黎明的橘粉 → 亮黄 */
+	/* 天：晴朗的蓝 */
 	.sky {
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(180deg, #f6c79a 0%, #ffd9b0 40%, #ffeecf 60%);
+		background: linear-gradient(180deg, #45b2f5 0%, #7fcdfb 30%, #c4ecff 55%, #effaff 64%);
 	}
-	.day {
+	.cld {
 		position: absolute;
-		inset: 0;
-		background: linear-gradient(180deg, #ffd960 0%, var(--sky1) 30%, #fff6d6 58%);
-		opacity: 0;
+		width: var(--cw);
+		height: calc(var(--cw) * 0.3);
+		border-radius: 99px;
+		background: #fff;
+		opacity: 0.92;
+		animation: drift-x var(--sp) linear var(--dl) infinite;
 	}
-	#sf-cv:global(.play) .day {
-		animation: fade 2.2s ease 0.4s forwards;
+	.cld::before,
+	.cld::after {
+		content: '';
+		position: absolute;
+		border-radius: 50%;
+		background: #fff;
+	}
+	.cld::before {
+		left: 15%;
+		bottom: 30%;
+		width: 38%;
+		aspect-ratio: 1;
+	}
+	.cld::after {
+		left: 42%;
+		bottom: 20%;
+		width: 46%;
+		aspect-ratio: 1;
+	}
+	.c1 {
+		--cw: calc(var(--u) * 30);
+		--sp: 40s;
+		--dl: -10s;
+		top: 27vh;
+	}
+	.c2 {
+		--cw: calc(var(--u) * 22);
+		--sp: 52s;
+		--dl: -34s;
+		top: 50vh;
+	}
+	.c3 {
+		--cw: calc(var(--u) * 18);
+		--sp: 46s;
+		--dl: -20s;
+		top: 4vh;
+	}
+	@keyframes drift-x {
+		from {
+			left: 105%;
+		}
+		to {
+			left: -40%;
+		}
 	}
 	.sun {
 		position: absolute;
-		left: 50%;
-		top: calc(5vh + env(safe-area-inset-top, 0px));
-		width: calc(var(--u) * 44);
+		right: calc(var(--u) * 2);
+		top: calc(2vh + env(safe-area-inset-top, 0px));
+		width: calc(var(--u) * 26);
 		aspect-ratio: 1;
-		margin-left: calc(var(--u) * -22);
-		transform: translateY(46vh) scale(0.8);
+		transform: translate(30%, -30%) scale(0.4);
+		opacity: 0;
 	}
 	#sf-cv:global(.play) .sun {
-		animation: rise 2.4s cubic-bezier(0.25, 0.7, 0.3, 1) 0.2s forwards;
+		animation: sunin 1.6s cubic-bezier(0.3, 1.3, 0.5, 1) 0.2s forwards;
 	}
-	@keyframes rise {
+	@keyframes sunin {
 		to {
+			opacity: 1;
 			transform: none;
 		}
 	}
 	.rays {
 		position: absolute;
-		inset: -40%;
+		inset: -45%;
 		border-radius: 50%;
-		background: repeating-conic-gradient(rgba(255, 214, 90, 0.55) 0 6deg, rgba(255, 214, 90, 0) 6deg 18deg);
-		-webkit-mask: radial-gradient(circle, #000 30%, transparent 70%);
-		mask: radial-gradient(circle, #000 30%, transparent 70%);
-		animation: spin 40s linear infinite;
-		opacity: 0;
-	}
-	#sf-cv:global(.play) .rays {
-		animation:
-			spin 40s linear infinite,
-			fade 1.6s ease 1.6s forwards;
+		background: repeating-conic-gradient(rgba(255, 236, 120, 0.7) 0 7deg, rgba(255, 236, 120, 0) 7deg 20deg);
+		-webkit-mask: radial-gradient(circle, #000 28%, transparent 70%);
+		mask: radial-gradient(circle, #000 28%, transparent 70%);
+		animation: spin 30s linear infinite;
 	}
 	.disc {
 		position: absolute;
-		inset: 18%;
+		inset: 14%;
 		border-radius: 50%;
-		background: radial-gradient(circle at 40% 38%, #fff7c4, #ffd84a 45%, #ffb81e);
-		box-shadow:
-			0 0 40px 18px rgba(255, 214, 80, 0.6),
-			0 0 120px 60px rgba(255, 230, 140, 0.5);
+		background: radial-gradient(circle at 40% 38%, #fffbe0, #ffe14d 50%, #ffc21a);
+		box-shadow: 0 0 40px 16px rgba(255, 233, 120, 0.7);
 	}
 	@keyframes spin {
 		to {
@@ -451,23 +563,26 @@
 		position: absolute;
 		left: 0;
 		right: 0;
-		top: calc(28vh + env(safe-area-inset-top, 0px));
+		top: calc(6vh + env(safe-area-inset-top, 0px));
 		z-index: 2;
 		text-align: center;
 	}
 	.kick {
-		font: 600 calc(var(--u) * 7) / 1 var(--hand);
-		color: var(--orange);
+		font: 600 calc(var(--u) * 6.4) / 1 var(--hand);
+		color: #fff;
+		text-shadow: 0 2px 8px rgba(20, 90, 150, 0.35);
 		opacity: 0;
 	}
 	#sf-cv:global(.play) .kick {
-		animation: up 0.9s ease 2s both;
+		animation: up 0.9s ease 2.6s both;
 	}
 	.nm {
-		margin-top: calc(var(--u) * 2);
-		font: 400 calc(var(--u) * 14) / 1.15 var(--zh-hand);
-		color: var(--brown);
-		text-shadow: 0 2px 0 rgba(255, 255, 255, 0.6);
+		margin-top: calc(var(--u) * 1.6);
+		font: 400 calc(var(--u) * 13) / 1.15 var(--zh-hand);
+		color: #fff;
+		text-shadow:
+			0 3px 0 #e88a00,
+			0 6px 14px rgba(20, 90, 150, 0.3);
 	}
 	.nm span,
 	.nm em {
@@ -477,36 +592,38 @@
 	.nm em {
 		margin: 0 0.18em;
 		font: italic 500 0.7em/1 var(--latin);
-		color: var(--orange);
+		color: #ffe14d;
 	}
 	#sf-cv:global(.play) .nm span,
 	#sf-cv:global(.play) .nm em {
-		animation: ink 0.7s ease calc(2.4s + var(--i) * 0.16s) both;
+		animation: ink 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) calc(2.9s + var(--i) * 0.14s) both;
 	}
 	@keyframes ink {
 		from {
 			opacity: 0;
-			filter: blur(6px);
-			transform: translateY(8px) scale(1.2);
+			transform: translateY(14px) scale(0.4) rotate(-10deg);
 		}
 		to {
 			opacity: 1;
-			filter: blur(0);
 			transform: none;
 		}
 	}
 	.dt {
-		margin-top: calc(var(--u) * 2.4);
-		font: 600 calc(var(--u) * 4) / 1 var(--sans);
-		letter-spacing: 0.24em;
-		color: var(--ink);
+		margin-top: calc(var(--u) * 2);
+		display: inline-block;
+		padding: calc(var(--u) * 1.2) calc(var(--u) * 4);
+		border-radius: 99px;
+		background: rgba(255, 255, 255, 0.85);
+		font: 700 calc(var(--u) * 3.6) / 1 var(--sans);
+		letter-spacing: 0.2em;
+		color: var(--brown);
 		opacity: 0;
 	}
 	#sf-cv:global(.play) .dt {
-		animation: up 0.9s ease 3.6s both;
+		animation: up 0.9s ease 3.9s both;
 	}
 
-	/* 花田：三层山坡 + 三排向日葵 */
+	/* 花田：远山 + 三排小向日葵 + 叶丛 */
 	.field {
 		position: absolute;
 		inset: 0;
@@ -515,12 +632,11 @@
 		position: absolute;
 		left: -30%;
 		right: -30%;
-		top: 55vh;
+		top: 60vh;
 		height: 60vh;
 		border-radius: 50% 50% 0 0 / 7vh 7vh 0 0;
-		background: linear-gradient(180deg, #cfe083, #b3cf68 20%);
+		background: linear-gradient(180deg, #b6e06a, #9ccf52 20%);
 	}
-	/* 叶丛：两排错开的叶子 + 下面实色 */
 	.hedge {
 		position: absolute;
 		left: 0;
@@ -542,7 +658,7 @@
 		transform-origin: 0 calc(var(--u) * var(--h));
 	}
 	#sf-cv:global(.play) .fl {
-		animation: sway 3.2s ease-in-out calc(var(--d) + 1.4s) infinite alternate;
+		animation: sway 3.2s ease-in-out calc(var(--d) + 1s) infinite alternate;
 	}
 	@keyframes sway {
 		from {
@@ -559,7 +675,9 @@
 		width: max(2px, calc(var(--u) * var(--s) * 0.12));
 		height: calc(var(--u) * var(--h));
 		border-radius: 3px;
-		background: var(--leaf);
+		background: #4f9a2a;
+		transform-origin: 50% 100%;
+		transform: scaleY(0);
 	}
 	.stem::before,
 	.stem::after {
@@ -568,7 +686,7 @@
 		top: 35%;
 		width: calc(var(--u) * var(--s) * 0.5);
 		height: calc(var(--u) * var(--s) * 0.24);
-		background: #5e8f32;
+		background: #6ab33a;
 		border-radius: 0 100% 0 100%;
 	}
 	.stem::before {
@@ -583,84 +701,203 @@
 		transform: rotate(20deg);
 		transform-origin: 100% 50%;
 	}
-	/* 花头：一开始低着头，按顺序抬头朝向太阳 */
+	#sf-cv:global(.play) .stem {
+		animation: grow-y 0.6s ease-out calc(var(--d) - 0.3s) forwards;
+	}
+	@keyframes grow-y {
+		to {
+			transform: none;
+		}
+	}
+	/* 小花头：从 0 弹出来，微微朝向中间那朵大花 */
 	.hf {
 		position: absolute;
 		left: calc(var(--u) * var(--s) * -0.5);
-		bottom: calc(var(--u) * var(--s) * -0.12);
+		top: calc(var(--u) * var(--s) * -0.5);
 		width: calc(var(--u) * var(--s));
 		height: calc(var(--u) * var(--s));
-		transform-origin: 50% 88%;
-		transform: rotate(var(--dr)) scaleX(0.55);
-		filter: brightness(0.82);
+		transform: scale(0) rotate(-90deg);
 	}
 	#sf-cv:global(.play) .hf {
-		animation: lift 1.5s cubic-bezier(0.3, 1.4, 0.5, 1) var(--d) forwards;
+		animation: pop 0.8s cubic-bezier(0.3, 1.6, 0.5, 1) var(--d) forwards;
 	}
-	@keyframes lift {
+	@keyframes pop {
 		to {
-			transform: rotate(var(--face)) scaleX(1);
-			filter: brightness(1);
+			transform: rotate(var(--face)) scale(1);
 		}
 	}
-	/* 前景大向日葵（古籍插画） */
-	.big {
+
+	/* 大向日葵 */
+	.hero-f {
 		position: absolute;
-		bottom: calc(-2vh + env(safe-area-inset-bottom, 0px));
+		left: 50%;
+		top: 44vh;
 		z-index: 3;
+		width: 0;
+		height: 0;
+	}
+	.hstem {
+		position: absolute;
+		left: calc(var(--u) * -1.8);
+		top: 0;
+		width: calc(var(--u) * 3.6);
+		height: 70vh;
+		border-radius: 99px;
+		background: linear-gradient(90deg, #3f8a22, #6fbf3c 55%, #4f9a2a);
 		transform-origin: 50% 100%;
-		transform: translateY(100%);
+		transform: scaleY(0);
 	}
-	.big img {
-		width: 100%;
-		filter: drop-shadow(0 10px 14px rgba(74, 47, 20, 0.25));
+	#sf-cv:global(.play) .hstem {
+		animation: grow-y 1s cubic-bezier(0.3, 0, 0.3, 1) 0.2s forwards;
 	}
-	.big.l {
-		left: calc(var(--u) * -10);
-		width: calc(var(--u) * 46);
+	.hleaf {
+		position: absolute;
+		width: calc(var(--u) * 30);
+		height: calc(var(--u) * 12.5);
+		transform: scale(0);
 	}
-	.big.r {
-		right: calc(var(--u) * -10);
-		width: calc(var(--u) * 50);
+	.hleaf.r {
+		left: calc(var(--u) * 1);
+		top: 25vh;
+		transform-origin: 0 52%;
 	}
-	#sf-cv:global(.play) .big {
-		animation: grow 1.6s cubic-bezier(0.3, 1.2, 0.5, 1) forwards;
+	.hleaf.l {
+		right: calc(var(--u) * 1);
+		top: 33vh;
+		transform-origin: 100% 52%;
 	}
-	#sf-cv:global(.play) .big.l {
-		animation-delay: 2.2s;
-		--tilt: 4deg;
+	#sf-cv:global(.play) .hleaf.r {
+		animation: leaf-r 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) 0.9s forwards;
 	}
-	#sf-cv:global(.play) .big.r {
-		animation-delay: 2.5s;
-		--tilt: -4deg;
+	#sf-cv:global(.play) .hleaf.l {
+		animation: leaf-l 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) 1.05s forwards;
 	}
-	@keyframes grow {
-		0% {
-			transform: translateY(100%) rotate(0);
+	@keyframes leaf-r {
+		to {
+			transform: rotate(-14deg) scale(1);
 		}
-		70% {
-			transform: translateY(-2%) rotate(var(--tilt));
+	}
+	@keyframes leaf-l {
+		to {
+			transform: rotate(14deg) scale(1);
+		}
+	}
+	.hhead {
+		position: absolute;
+		left: calc(var(--u) * -40);
+		top: calc(var(--u) * -40);
+		width: calc(var(--u) * 80);
+		height: calc(var(--u) * 80);
+		transform: translateY(30vh) scale(0.2);
+		opacity: 0;
+	}
+	#sf-cv:global(.play) .hhead {
+		animation: head-in 1.1s cubic-bezier(0.3, 1.2, 0.4, 1) 0.6s forwards;
+	}
+	@keyframes head-in {
+		0% {
+			opacity: 1;
 		}
 		100% {
-			transform: translateY(0) rotate(0);
-		}
-	}
-	#sf-cv:global(.open) .big.l {
-		animation: part 1.1s cubic-bezier(0.6, 0, 0.3, 1) both;
-		--to: -90%;
-		--rt: -12deg;
-	}
-	#sf-cv:global(.open) .big.r {
-		animation: part 1.1s cubic-bezier(0.6, 0, 0.3, 1) both;
-		--to: 90%;
-		--rt: 12deg;
-	}
-	@keyframes part {
-		from {
+			opacity: 1;
 			transform: none;
 		}
+	}
+	.hsw {
+		width: 100%;
+		height: 100%;
+		filter: drop-shadow(0 10px 18px rgba(120, 70, 0, 0.25));
+	}
+	#sf-cv:global(.play) .hsw {
+		animation: nod 4s ease-in-out 3.4s infinite alternate;
+	}
+	@keyframes nod {
+		from {
+			transform: rotate(-3deg);
+		}
 		to {
-			transform: translateX(var(--to)) rotate(var(--rt));
+			transform: rotate(3deg);
+		}
+	}
+	.hsw svg {
+		display: block;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+	/* 花萼 → 外层花瓣 → 内层花瓣依次张开，花盘旋转着长大 */
+	.sep {
+		transform-box: fill-box;
+		transform-origin: center;
+		transform: scale(0.4);
+	}
+	#sf-cv:global(.play) .sep {
+		animation: open-sep 0.8s ease-out 1.1s forwards;
+	}
+	@keyframes open-sep {
+		to {
+			transform: none;
+		}
+	}
+	.pt {
+		transform-box: fill-box;
+		transform-origin: 50% 100%;
+		transform: scale(0.25, 0);
+	}
+	#sf-cv:global(.play) .pt {
+		animation: unfurl 0.75s cubic-bezier(0.3, 1.5, 0.5, 1) calc(1.4s + var(--i) * 0.035s) forwards;
+	}
+	#sf-cv:global(.play) .pt.f {
+		animation-delay: calc(1.75s + var(--i) * 0.035s);
+	}
+	@keyframes unfurl {
+		to {
+			transform: none;
+		}
+	}
+	.disk {
+		transform-box: fill-box;
+		transform-origin: center;
+		transform: scale(0.5) rotate(-140deg);
+	}
+	#sf-cv:global(.play) .disk {
+		animation: disk-in 1.8s cubic-bezier(0.3, 1, 0.4, 1) 1s forwards;
+	}
+	@keyframes disk-in {
+		to {
+			transform: none;
+		}
+	}
+	.seeds {
+		transform-box: fill-box;
+		transform-origin: center;
+		animation: spin 90s linear infinite;
+	}
+	/* 飘落的花瓣 */
+	.drift {
+		position: absolute;
+		top: -8vh;
+		z-index: 4;
+		width: calc(var(--u) * var(--s) * 0.4);
+		opacity: 0;
+	}
+	#sf-cv:global(.play) .drift {
+		animation: fall 7s linear var(--d) infinite;
+	}
+	@keyframes fall {
+		0% {
+			opacity: 0;
+			transform: translate(0, 0) rotate(var(--r));
+		}
+		10% {
+			opacity: 1;
+		}
+		90% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+			transform: translate(-18vw, 112vh) rotate(calc(var(--r) + 540deg));
 		}
 	}
 	/* 蜜蜂 */
@@ -672,7 +909,7 @@
 		width: calc(var(--u) * 5);
 		height: calc(var(--u) * 3.6);
 		border-radius: 50%;
-		background: repeating-linear-gradient(90deg, #f7c42c 0 28%, #3b2410 28% 44%);
+		background: repeating-linear-gradient(90deg, #ffcf2e 0 28%, #3b2410 28% 44%);
 		box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.15);
 		opacity: 0;
 	}
@@ -684,7 +921,7 @@
 		width: 60%;
 		height: 90%;
 		border-radius: 50%;
-		background: rgba(255, 255, 255, 0.85);
+		background: rgba(255, 255, 255, 0.9);
 		box-shadow: 0 0 0 1px rgba(59, 36, 16, 0.25);
 		transform-origin: 50% 100%;
 		animation: buzz 0.12s linear infinite alternate;
@@ -701,59 +938,77 @@
 		}
 	}
 	#sf-cv:global(.play) .b1 {
-		animation: path1 9s ease-in-out 3.2s infinite;
+		animation: path1 9s ease-in-out 3.6s infinite;
 	}
 	#sf-cv:global(.play) .b2 {
-		animation: path2 11s ease-in-out 3.9s infinite;
+		animation: path2 11s ease-in-out 4.4s infinite;
 	}
 	@keyframes path1 {
 		0% {
 			opacity: 1;
-			transform: translate(-10vw, 58vh);
+			transform: translate(-10vw, 64vh);
 		}
 		20% {
-			transform: translate(22vw, 50vh) rotate(-8deg);
+			transform: translate(22vw, 56vh) rotate(-8deg);
 		}
 		40% {
-			transform: translate(40vw, 60vh) rotate(6deg);
+			transform: translate(40vw, 66vh) rotate(6deg);
 		}
 		60% {
-			transform: translate(62vw, 52vh) rotate(-6deg);
+			transform: translate(62vw, 58vh) rotate(-6deg);
 		}
 		80% {
-			transform: translate(80vw, 62vh) rotate(4deg);
+			transform: translate(80vw, 68vh) rotate(4deg);
 		}
 		100% {
 			opacity: 1;
-			transform: translate(115vw, 54vh);
+			transform: translate(115vw, 60vh);
 		}
 	}
 	@keyframes path2 {
 		0% {
 			opacity: 1;
-			transform: translate(110vw, 66vh) scaleX(-1);
+			transform: translate(110vw, 70vh) scaleX(-1);
 		}
 		25% {
-			transform: translate(72vw, 58vh) scaleX(-1) rotate(6deg);
+			transform: translate(72vw, 62vh) scaleX(-1) rotate(6deg);
 		}
 		50% {
-			transform: translate(46vw, 68vh) scaleX(-1) rotate(-6deg);
+			transform: translate(46vw, 72vh) scaleX(-1) rotate(-6deg);
 		}
 		75% {
-			transform: translate(18vw, 60vh) scaleX(-1) rotate(6deg);
+			transform: translate(18vw, 64vh) scaleX(-1) rotate(6deg);
 		}
 		100% {
 			opacity: 1;
-			transform: translate(-15vw, 66vh) scaleX(-1);
+			transform: translate(-15vw, 70vh) scaleX(-1);
 		}
+	}
+	/* 轻触：镜头推进花盘，阳光一闪 */
+	#sf-cv:global(.open) .hhead {
+		animation: dive 1.4s cubic-bezier(0.6, 0, 0.3, 1) forwards;
+	}
+	@keyframes dive {
+		from {
+			opacity: 1;
+			transform: none;
+		}
+		to {
+			opacity: 1;
+			transform: scale(7) rotate(120deg);
+		}
+	}
+	#sf-cv:global(.open) .title {
+		opacity: 0;
+		transition: opacity 0.4s;
 	}
 	.flare {
 		position: absolute;
 		inset: 0;
-		background: radial-gradient(circle at 50% 20%, #fffdf0, #fff6cf 50%, #ffeaa0);
+		background: radial-gradient(circle at 50% 44%, #fffdf0, #fff3b8 50%, #ffe066);
 		opacity: 0;
 		pointer-events: none;
-		transition: opacity 0.6s ease 0.5s;
+		transition: opacity 0.6s ease 0.6s;
 	}
 	#sf-cv:global(.open) .flare {
 		opacity: 1;
@@ -771,16 +1026,16 @@
 		display: inline-block;
 		padding: 11px 24px;
 		border-radius: 99px;
-		background: rgba(255, 252, 240, 0.92);
+		background: #ffc400;
 		color: var(--brown);
-		font: 600 13px/1.3 var(--sans);
+		font: 700 13px/1.3 var(--sans);
 		letter-spacing: 0.24em;
-		box-shadow: 0 8px 18px rgba(74, 47, 20, 0.2);
+		box-shadow: 0 8px 18px rgba(120, 70, 0, 0.3);
 	}
 	#sf-cv:global(.play) .cv-tap {
 		animation:
-			fade 0.8s ease 4.2s forwards,
-			bob 2.2s ease-in-out 5s infinite;
+			fade 0.8s ease 4.3s forwards,
+			bob 2.2s ease-in-out 5.1s infinite;
 	}
 	#sf-cv:global(.open) .cv-tap {
 		animation: none;
@@ -839,7 +1094,7 @@
 		position: relative;
 		padding: 60px 24px 34px;
 		text-align: center;
-		background: linear-gradient(180deg, #ffe08a 0%, var(--sky1) 35%, var(--cream) 100%);
+		background: linear-gradient(180deg, #7fcdfb 0%, #c4ecff 30%, #fff3c4 70%, var(--cream) 100%);
 		overflow: hidden;
 	}
 	.h-k {
@@ -881,7 +1136,7 @@
 		overflow: hidden;
 		border-radius: 999px 999px 18px 18px;
 		border: 8px solid #fff;
-		background: linear-gradient(180deg, #ffd960, #fff1c4);
+		background: linear-gradient(180deg, #7fcdfb, #d8f2ff);
 		box-shadow: 0 18px 34px rgba(107, 61, 18, 0.2);
 	}
 	.h-im > img {
@@ -901,14 +1156,14 @@
 	}
 	.h-fl {
 		position: absolute;
-		right: -22%;
-		bottom: -12%;
-		width: 52%;
+		right: -16%;
+		bottom: -10%;
+		width: 44%;
+		aspect-ratio: 1;
+		height: auto;
 		pointer-events: none;
-	}
-	.h-fl img {
-		width: 100%;
-		filter: drop-shadow(0 10px 12px rgba(74, 47, 20, 0.25));
+		filter: drop-shadow(0 10px 12px rgba(120, 70, 0, 0.25));
+		animation: spin 60s linear infinite;
 	}
 	.h-dt {
 		margin-top: 34px;
@@ -1218,7 +1473,7 @@
 		position: relative;
 		margin-top: 80px;
 		padding: 100px 24px 70px;
-		background: linear-gradient(180deg, #8dbb4c, var(--green) 40%, #557d2c);
+		background: linear-gradient(180deg, #8cc63f, #5fa52f 40%, #3e7d20);
 		color: #fffbea;
 		text-align: center;
 		border-radius: 50% 50% 0 0 / 60px 60px 0 0;
@@ -1226,13 +1481,11 @@
 	.ft-f {
 		position: absolute;
 		left: 50%;
-		top: -90px;
+		top: -80px;
 		width: 150px;
-		transform: translateX(-50%);
+		height: 150px;
+		margin-left: -75px;
 		pointer-events: none;
-	}
-	.ft-f img {
-		width: 100%;
 		filter: drop-shadow(0 10px 14px rgba(40, 60, 20, 0.3));
 	}
 	.ty {
