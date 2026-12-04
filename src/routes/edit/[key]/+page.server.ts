@@ -23,7 +23,8 @@ export const load: PageServerLoad = async ({ params, setHeaders, locals, url }) 
 			fields: [...t.fields] as string[],
 			required: [...t.required] as string[],
 			audiences: [...t.audiences] as string[],
-			galleryMax: t.galleryMax
+			galleryMax: t.galleryMax,
+			labels: t.labels ?? {}
 		}))
 	};
 };

@@ -23,6 +23,9 @@
 	/** 当前模板会用到这个字段吗（registry.ts 的 fields） */
 	const has = (k: keyof InvitationData) => def.fields.includes(k);
 	const req = (k: keyof InvitationData) => def.required.includes(k);
+	/** 字段在当前模板里的叫法（registry.ts 的 labels），没有就用默认的 */
+	const lab = (k: keyof InvitationData, fallback: string) => def.labels?.[k]?.label ?? fallback;
+	const ph = (k: keyof InvitationData, fallback: string) => def.labels?.[k]?.placeholder ?? fallback;
 	const isParents = $derived(def.audiences.some((a) => a !== 'couple'));
 
 	// ---------- 自动保存 ----------
@@ -197,10 +200,10 @@
 					</div>
 				{/if}
 				{#if has('seal')}
-					<label class="f"><span>蜡封上的字</span><input bind:value={draft.seal} maxlength="8" placeholder="两人姓名首字母，如 Z&N" /></label>
+					<label class="f"><span>{lab('seal', '蜡封上的字')}</span><input bind:value={draft.seal} maxlength="8" placeholder={ph('seal', '两人姓名首字母，如 Z&N')} /></label>
 				{/if}
 				{#if has('tagline')}
-					<label class="f"><span>首屏标语</span><input bind:value={draft.tagline} maxlength="40" placeholder="如 佳期已定 · 敬候佳音" /></label>
+					<label class="f"><span>{lab('tagline', '首屏标语')}</span><input bind:value={draft.tagline} maxlength="40" placeholder={ph('tagline', '如 佳期已定 · 敬候佳音')} /></label>
 				{/if}
 				{#if has('coverSubtitle')}
 					<label class="f"><span>开屏称呼</span><input bind:value={draft.coverSubtitle} maxlength="30" placeholder="不填自动生成，如 爱子囍儿媳新婚之喜" /></label>

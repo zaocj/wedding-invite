@@ -99,11 +99,34 @@ export const SAMPLE_FOREST: InvitationData = {
 	]
 };
 
+/** 水墨东方的示例：带农历，照片说明用短词（竖排在照片旁） */
+export const SAMPLE_INK: InvitationData = {
+	...SAMPLE,
+	seal: '',
+	gallery: ['初见', '同游', '听雨', '归途', '执手', '此心'].map((caption) => ({ url: '', caption }))
+};
+
+/** 杂志大片的示例：封面大标题 + 带说明的流程 */
+export const SAMPLE_EDITORIAL: InvitationData = {
+	...SAMPLE,
+	seal: '',
+	tagline: '我们结婚了',
+	gallery: ['初见', '一起散步', '靠近一点', '走向你', '小默契', '我们'].map((caption) => ({ url: '', caption })),
+	schedule: [
+		{ time: '16:30', title: '迎宾签到', note: '香槟、甜点与合影墙' },
+		{ time: '17:18', title: '婚礼仪式', note: '交换誓言与戒指' },
+		{ time: '18:00', title: '晚宴开席', note: '一起吃一顿好饭' },
+		{ time: '19:30', title: '敬酒合影', note: '和每一位朋友碰杯' }
+	]
+};
+
 /** 某个模板的示例数据：父母版用男方父母视角并带署名；水彩、信封甜心、森系用各自原稿的文案；其它模板用 SAMPLE */
 export function sampleFor(templateId: string): InvitationData {
 	if (templateId === 'parents-classic') return { ...SAMPLE, audience: 'groom-parents', hosts: SAMPLE_HOSTS };
 	if (templateId === 'watercolor') return SAMPLE_WATERCOLOR;
 	if (templateId === 'sweet-envelope') return SAMPLE_SWEET;
 	if (templateId === 'forest-natural') return SAMPLE_FOREST;
+	if (templateId === 'ink-wash') return SAMPLE_INK;
+	if (templateId === 'editorial') return SAMPLE_EDITORIAL;
 	return SAMPLE;
 }

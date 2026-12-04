@@ -24,7 +24,9 @@ export const TEMPLATE_RULES: Record<string, TemplateRule> = {
 	'parents-classic': { audiences: ['groom-parents', 'bride-parents'], required: [...BASE_REQUIRED, 'audience'] },
 	watercolor: { audiences: ['couple'], required: BASE_REQUIRED },
 	'sweet-envelope': { audiences: ['couple'], required: BASE_REQUIRED },
-	'forest-natural': { audiences: ['couple'], required: BASE_REQUIRED }
+	'forest-natural': { audiences: ['couple'], required: BASE_REQUIRED },
+	'ink-wash': { audiences: ['couple'], required: BASE_REQUIRED },
+	editorial: { audiences: ['couple'], required: BASE_REQUIRED }
 };
 
 export const AUDIENCE_LABELS: Record<Audience, string> = {

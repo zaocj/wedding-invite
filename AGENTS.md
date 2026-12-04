@@ -70,6 +70,7 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
 - 照片用 `<img loading="lazy">`（首屏图 eager），空 URL 显示占位渐变 + "PHOTO"。
 - 新增模板：写组件 → 在 `rules.ts` 写视角和必填字段 → 在 `registry.ts` 登记 → 需要 JS 的话在 `src/lib/scripts/<id>.js` 写开屏脚本（顶部加 `// @ts-nocheck`，模板里用 `?url&no-inline` 引入）→ `scripts/seed.ts` 的模板列表加上 id → registry 里填 `plaza` → `npm run dev` 后跑 `node scripts/plaza-covers.mjs <id>` 生成模板广场封面 `static/plaza/<id>.webp` 并提交。
 - 新增数据字段：在 `types.ts` 里加成可选字段，并在 `normalize()` 给默认值，不需要数据库迁移。
+- 同一个字段在不同模板里叫法不同时（如 `seal` 在信封里是「蜡封上的字」、在水墨东方里是「朱印上的字」；`tagline` 在杂志大片里是「封面大标题」），在 registry 的 `labels` 里写编辑器显示的名字和占位提示，不要新增字段。
 
 ## 请帖页 `/[slug]`
 - `csr = false`：输出纯 HTML + CSS，不带 Svelte 运行时。交互只能靠 `src/lib/scripts/` 里的原生 JS（用 Vite `?url&no-inline` 引入，生产构建输出到 `/_app/immutable/assets/<name>.<hash>.js`，带 1 年 immutable 缓存头）。

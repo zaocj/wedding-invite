@@ -9,6 +9,8 @@ import ParentsClassic from './ParentsClassic.svelte';
 import Watercolor from './Watercolor.svelte';
 import SweetEnvelope from './SweetEnvelope.svelte';
 import ForestNatural from './ForestNatural.svelte';
+import InkWash from './InkWash.svelte';
+import Editorial from './Editorial.svelte';
 
 /** 编辑器根据这个清单决定显示哪些表单项 */
 export type FieldKey = keyof InvitationData;
@@ -30,6 +32,8 @@ export interface TemplateDef {
 	themeColor: string;
 	/** 模板广场（首页）用：排序（小的在前）、卡片底色、卖点标签。封面图是 static/plaza/<id>.webp（scripts/plaza-covers.mjs 生成） */
 	plaza: { order: number; tint: string; highlights: string[] };
+	/** 编辑器里个别字段换个叫法（同一个字段在不同模板里含义不同，如 seal 在信封里是蜡封、在水墨里是朱印） */
+	labels?: Partial<Record<FieldKey, { label: string; placeholder?: string }>>;
 }
 
 const COMMON: FieldKey[] = ['groom', 'bride', 'date', 'venue', 'address', 'music', 'letter', 'schedule', 'gallery'];
@@ -130,6 +134,30 @@ export const templates: TemplateDef[] = [
 		galleryMax: 6,
 		themeColor: '#f6f0e2',
 		plaza: { order: 8, tint: '#e6dcc4', highlights: ['花环开屏', '背景音乐', '相册 6 张', '回执'] }
+	},
+	{
+		id: 'ink-wash',
+		name: '水墨东方',
+		description: '宣纸远山、竖排毛笔字与一方朱印，轻触展开一幅立轴',
+		component: InkWash,
+		fields: [...COMMON, 'city', 'receptionTime', 'lunar', 'coverPhoto', 'seal'],
+		...rule('ink-wash'),
+		galleryMax: 8,
+		themeColor: '#f3eee4',
+		plaza: { order: 9, tint: '#e7e1d5', highlights: ['展卷开屏', '竖排请柬', '相册 8 张', '回执'] },
+		labels: { seal: { label: '朱印上的字', placeholder: '一到四个字，不填用「囍」' } }
+	},
+	{
+		id: 'editorial',
+		name: '杂志大片',
+		description: '把婚礼做成一期杂志：封面翻页开屏、目录、卷首语和拼版大片',
+		component: Editorial,
+		fields: [...COMMON, 'city', 'receptionTime', 'coverPhoto', 'tagline'],
+		...rule('editorial'),
+		galleryMax: 9,
+		themeColor: '#f4f1ea',
+		plaza: { order: 10, tint: '#e9e5dc', highlights: ['封面翻页', '杂志排版', '相册 9 张', '回执'] },
+		labels: { tagline: { label: '封面大标题', placeholder: '如 我们结婚了' } }
 	}
 ];
 
