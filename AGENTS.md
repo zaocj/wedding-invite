@@ -149,9 +149,9 @@ src/lib/ShareHead.svelte 请帖页的标题、描述和分享 meta（og / twitte
   inv/<请帖id>/photos/<随机名>.webp   照片归账号之前上传的照片，保留不挪
   music/library/<文件名>.mp3          公共曲库，所有请帖共用，只读
   fonts/<slug>.css + fonts/<slug>/*.woff2  Google Fonts 按 unicode-range 切片托管，只读
-  decor/flowers/<名字>.webp           模板装饰图（透明底鲜花等），所有请帖共用，只读，站长上传
+  assets/flowers/<名字>.webp          模板装饰图（透明底鲜花等），所有请帖共用，只读，站长上传
   ```
-- **模板装饰图放 COS `decor/`**，不放 static/：模板里用 `decorUrl('flowers/rose-red.webp')` 拿网址（`src/lib/media.ts`）。
+- **模板装饰图放 COS `assets/`**，不放 static/：模板里用 `decorUrl('flowers/rose-red.webp')` 拿网址（`src/lib/media.ts`）。
   现有鲜花是 Redouté《玫瑰图谱》（1817–1824，公有领域 / CC0）抠的透明 webp，源图和清单见 docs/DECOR.md。新加的图同样要确认可商用。
 - **新人上传的歌不进 `music/library/`**：曲库只由管理员维护，`/api/upload-url` 只会签 `inv/<请帖id>/` 下的对象键，浏览器没法写 `music/library/`。
   原因：曲库是给所有新人选的公开列表，不能混进别人的私人歌曲；用户能写曲库就能覆盖、删除公共的歌；版权和内容不受控。

@@ -1,9 +1,9 @@
-# 模板装饰图（COS `decor/`）
+# 模板装饰图（COS `assets/`）
 
-模板里用 `decorUrl('flowers/<名字>.webp')`（`src/lib/media.ts`）拿网址，文件放在 COS 的 `decor/` 下，所有请帖共用，只由站长上传。
-本地副本放在 `data/decor/`（不进 git），上传时保持同样的相对路径：`data/decor/flowers/rose-red.webp` → COS `decor/flowers/rose-red.webp`。
+模板里用 `decorUrl('flowers/<名字>.webp')`（`src/lib/media.ts`）拿网址，文件放在 COS 的 `assets/` 下，所有请帖共用，只由站长上传。
+本地副本放在 `data/decor/`（不进 git），上传时保持同样的相对路径：`data/decor/flowers/rose-red.webp` → COS `assets/flowers/rose-red.webp`。
 
-## 鲜花 `decor/flowers/`
+## 鲜花 `assets/flowers/`
 
 全部来自 Pierre-Joseph Redouté《玫瑰图谱》（*Les Roses*，1817–1824）的版画。作者 1840 年去世，作品属公有领域；
 rose-crimson 用的是克利夫兰艺术博物馆的扫描，标注 CC0。源图取自 Wikimedia Commons，抠成透明底 webp（长边 1000px，quality 80），

@@ -1,6 +1,6 @@
 <!--
   繁花 · 暗夜里的一束玫瑰
-  花图是 Redouté《玫瑰图谱》抠成的透明 webp，放在 COS decor/flowers/（decorUrl，见 AGENTS.md）。
+  花图是 Redouté《玫瑰图谱》抠成的透明 webp，放在 COS assets/flowers/（decorUrl，见 AGENTS.md）。
   开屏（src/lib/scripts/bloom.js）：金线画出拱门 → 四角玫瑰从花茎处长出来 → 名字逐字浮现 → 花瓣飘落；
   轻触后四角的花向外散开、拱门放大淡出，正文显出来。正文每一节旁边都有一枝花，滚到时从边上长出来。
   字体：Pinyon Script（英文花体）+ Cormorant Garamond（数字）+ 思源宋体，都是 COS 上已托管的切片。
