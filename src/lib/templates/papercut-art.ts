@@ -35,12 +35,12 @@ const mirror = ([x, y, w, h]: [number, number, number, number]): [number, number
 const rect = ([x, y, w, h]: [number, number, number, number], c: string) =>
 	`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
 
-/** 双喜字：白色笔画，口字里面挖黑 */
-function xi(): string {
-	let s = XI_SHARED.map((r) => rect(r, '#fff')).join('');
-	for (const r of XI_WHITE) s += rect(r, '#fff') + rect(mirror(r), '#fff');
-	for (const d of XI_TICKS) s += `<path d="${d}" fill="#fff"/><path d="${d}" transform="scale(-1 1)" fill="#fff"/>`;
-	for (const r of XI_BLACK) s += rect(r, '#000') + rect(mirror(r), '#000');
+/** 双喜字：fg 色画笔画，口字里面挖 bg 色 */
+function xi(fg = '#fff', bg = '#000'): string {
+	let s = XI_SHARED.map((r) => rect(r, fg)).join('');
+	for (const r of XI_WHITE) s += rect(r, fg) + rect(mirror(r), fg);
+	for (const d of XI_TICKS) s += `<path d="${d}" fill="${fg}"/><path d="${d}" transform="scale(-1 1)" fill="${fg}"/>`;
+	for (const r of XI_BLACK) s += rect(r, bg) + rect(mirror(r), bg);
 	return s;
 }
 
@@ -92,3 +92,94 @@ export function cutMask(inner: number, withXi: boolean): string {
 /** 窗花（中间双喜）和相框（中间空着放照片）两个 mask */
 export const FLOWER_MASK = cutMask(80, true);
 export const RING_MASK = cutMask(96, false);
+
+/**
+ * 开屏剪出来的大双喜（单独一个字，不带花边）。
+ * XI_MASK：白色 = 字的笔画；XI_SCRAP_MASK：反过来，白色 = 要剪掉的纸（碎片用它挖掉笔画再掉下去）。
+ * 长横不伸出去，上横和长横上各剪几个小菱形，像真剪纸。
+ */
+const BIG = 'translate(0 30) scale(2.4)';
+const BIG_SHARED: [number, number, number, number][] = [
+	[-50, -52, 100, 6],
+	[-54, -5, 108, 6]
+];
+/** grow > 0 时笔画往外胖一圈、镂空往里缩一圈：垫在碎片下面的字比碎片上挖的洞略大，接缝处不露底色 */
+function bigXi(fg: string, bg: string, grow = 0): string {
+	const g = grow ? ` stroke="${fg}" stroke-width="${grow * 2}" stroke-linejoin="miter"` : '';
+	const R = ([x, y, w, h]: [number, number, number, number]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fg}"${g}/>`;
+	const H = ([x, y, w, h]: [number, number, number, number]) =>
+		rect([x + grow, y + grow, w - grow * 2, h - grow * 2], bg);
+	let s = BIG_SHARED.map(R).join('');
+	for (const r of XI_WHITE) s += R(r) + R(mirror(r));
+	for (const d of XI_TICKS) s += `<path d="${d}" fill="${fg}"${g}/><path d="${d}" transform="scale(-1 1)" fill="${fg}"${g}/>`;
+	for (const r of XI_BLACK) s += H(r) + H(mirror(r));
+	const k = 1.8 - grow;
+	for (const [x, y] of [[-36, -49], [-20, -49], [20, -49], [36, -49], [-44, -2], [-30, -2], [-6, -2], [6, -2], [30, -2], [44, -2]]) {
+		s += `<path d="M${x} ${y - k}L${x + k} ${y}L${x} ${y + k}L${x - k} ${y}Z" fill="${bg}"/>`;
+	}
+	return s;
+}
+const box = (c: string) => `<rect x="-150" y="-150" width="300" height="300" fill="${c}"/>`;
+export const XI_MASK = box('#000') + `<g transform="${BIG}">${bigXi('#fff', '#000', 0.35)}</g>`;
+export const XI_SCRAP_MASK = box('#fff') + `<g transform="${BIG}">${bigXi('#000', '#fff')}</g>`;
+
+/**
+ * 折起来的那半张纸（x 0~150）切成 3×4 块不规则碎片，剪刀每剪一下掉一块。
+ * 返回每块的 path、剪刀落点（碎片中心）和掉落方向。固定随机种子，服务端每次输出一样。
+ */
+export interface Scrap {
+	d: string;
+	x: number;
+	y: number;
+	dx: number;
+	rot: number;
+}
+export function scraps(): Scrap[] {
+	let seed = 7;
+	const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+	const xs = [0, 50, 100, 150];
+	const ys = [-150, -75, 0, 75, 150];
+	const P = ys.map((y, j) =>
+		xs.map((x, i) => [
+			i === 0 || i === xs.length - 1 ? x : f(x + (rnd() - 0.5) * 26),
+			j === 0 || j === ys.length - 1 ? y : f(y + (rnd() - 0.5) * 34)
+		])
+	);
+	const out: Scrap[] = [];
+	for (let j = 0; j < ys.length - 1; j++) {
+		for (let i = 0; i < xs.length - 1; i++) {
+			const q = [P[j][i], P[j][i + 1], P[j + 1][i + 1], P[j + 1][i]];
+			// 边上剪成锯齿：每条内部边中间加一个折点
+			const pts: number[][] = [];
+			for (let k = 0; k < 4; k++) {
+				const [a, b] = [q[k], q[(k + 1) % 4]];
+				pts.push(a);
+				const inner = !(
+					(a[0] === b[0] && (a[0] === 0 || a[0] === 150)) ||
+					(a[1] === b[1] && (a[1] === -150 || a[1] === 150))
+				);
+				if (inner) {
+					// 同一条边两侧的碎片要用同一个折点：按边的端点算偏移，不用随机数
+					const [u, v] = a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]) ? [a, b] : [b, a];
+					const h = Math.sin(u[0] * 12.9898 + u[1] * 78.233 + v[0] * 37.719 + v[1] * 11.135) * 43758.5453;
+					const off = (h - Math.floor(h) - 0.5) * 18;
+					const [mx, my] = [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2];
+					const len = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1;
+					pts.push([f(mx - ((v[1] - u[1]) / len) * off), f(my + ((v[0] - u[0]) / len) * off)]);
+				}
+			}
+			const cx = f(q.reduce((s, p) => s + p[0], 0) / 4);
+			const cy = f(q.reduce((s, p) => s + p[1], 0) / 4);
+			out.push({
+				d: 'M' + pts.map((p) => p.join(' ')).join('L') + 'Z',
+				x: cx,
+				y: cy,
+				dx: f((rnd() - 0.3) * 160),
+				rot: f((rnd() - 0.5) * 140)
+			});
+		}
+	}
+	return out;
+}
+/** 剪刀剪的顺序：左右上下来回跳 */
+export const SCRAP_ORDER = [5, 0, 11, 3, 8, 1, 10, 6, 2, 9, 4, 7];

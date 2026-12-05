@@ -1,9 +1,9 @@
 <!--
   红囍剪纸 · 正红底、金色字、自绘剪纸窗花和红灯笼，新人自邀和父母版都能用（data.audience）
-  开屏（src/lib/scripts/papercut.js）：一张对折的红纸，金剪刀沿虚线剪一圈 → 边角废纸掉下去、镂空露出来
-    → 红纸展开成「囍」字团花窗花，窗后金光亮起 → 两只灯笼垂下来点亮 → 名字浮现；轻触后窗花像两扇窗一样向外推开
+  开屏（src/lib/scripts/papercut.js）：一张对折的红纸，金剪刀左闪右闪、咔嚓咔嚓，碎纸一块块掉下去，剩下一个「喜」
+    → 红纸展开成「囍」，字后金光亮起 → 两只灯笼垂下来点亮 → 名字浮现；轻触后两半像两扇窗一样向外推开
   正文：照片放在圆窗 / 海棠窗 / 八角窗 / 月洞门里，婚书、吉期、宴设都是竖排，从右往左读。
-  剪纸图案在 papercut-art.ts 里生成（mask），剪刀用 SVG 的 animateMotion 沿剪线走（JS 里 beginElement 启动）。
+  剪纸图案（mask）和碎片形状在 papercut-art.ts 里生成；剪刀落点和碎片掉落由 JS 按 data-order 依次触发，其余时间轴在 CSS 里。
   JS 运行时才加的 class（play / open / in / shown / lock / on / has）写成 :global(...)。
 -->
 <script lang="ts">
@@ -14,7 +14,7 @@
 	import { amapUrl, dateTexts } from './format';
 	import { ICP_URL, icpNumber } from '$lib/site';
 	import Credit from './Credit.svelte';
-	import { FLOWER_MASK, RING_MASK } from './papercut-art';
+	import { FLOWER_MASK, RING_MASK, SCRAP_ORDER, XI_MASK, XI_SCRAP_MASK, scraps } from './papercut-art';
 	import inviteJs from '$lib/scripts/invite.js?url&no-inline';
 	import coverJs from '$lib/scripts/papercut.js?url&no-inline';
 
@@ -95,6 +95,9 @@
 	const SHAPES = ['hai', 'arch', 'oct', 'arch'];
 	const shapeOf = (i: number) => (i === 0 ? 'moon' : SHAPES[(i - 1) % SHAPES.length]);
 
+	/** 开屏：折起来的半张红纸切成的碎片（剪刀每剪一下掉一块） */
+	const SCRAPS = scraps();
+
 	const fontLinks = fontCssUrls(['ma-shan-zheng', 'noto-serif-sc']);
 	const icp = icpNumber();
 </script>
@@ -165,9 +168,12 @@
 			</radialGradient>
 			<mask id="pc-mk" maskUnits="userSpaceOnUse" x="-150" y="-150" width="300" height="300">{@html FLOWER_MASK}</mask>
 			<mask id="pc-rk" maskUnits="userSpaceOnUse" x="-150" y="-150" width="300" height="300">{@html RING_MASK}</mask>
+			<mask id="pc-xk" maskUnits="userSpaceOnUse" x="-150" y="-150" width="300" height="300">{@html XI_MASK}</mask>
+			<mask id="pc-xs" maskUnits="userSpaceOnUse" x="-150" y="-150" width="300" height="300">{@html XI_SCRAP_MASK}</mask>
 		</defs>
 		<symbol id="pc-flower" viewBox="-150 -150 300 300"><rect x="-150" y="-150" width="300" height="300" fill="url(#pc-red)" mask="url(#pc-mk)" /></symbol>
 		<symbol id="pc-flower-g" viewBox="-150 -150 300 300"><rect x="-150" y="-150" width="300" height="300" fill="url(#pc-gold)" mask="url(#pc-mk)" /></symbol>
+		<symbol id="pc-xi" viewBox="-150 -150 300 300"><rect x="-150" y="-150" width="300" height="300" fill="url(#pc-red)" mask="url(#pc-xk)" /></symbol>
 		<symbol id="pc-ring" viewBox="-150 -150 300 300"><rect x="-150" y="-150" width="300" height="300" fill="url(#pc-gold)" mask="url(#pc-rk)" /></symbol>
 	</svg>
 
@@ -180,38 +186,45 @@
 			<div class="cv-stage">
 				<div class="cv-glow"></div>
 				<div class="cv-win">
-					<div class="hf r">{@render flower('fl', '#pc-flower')}</div>
-					<div class="hf l">{@render flower('fl', '#pc-flower')}</div>
-					<svg class="cut" viewBox="-150 -150 300 300" aria-hidden="true">
-						<path class="w1" d="M0 -150H150V0H148A148 148 0 0 0 0 -148Z" fill="url(#pc-red)" />
-						<path class="w2" d="M0 150H150V0H148A148 148 0 0 1 0 148Z" fill="url(#pc-red)" />
-						<path class="blank" d="M0 -148A148 148 0 0 1 0 148Z" fill="url(#pc-red)" />
+					<i class="sheet"></i>
+					<div class="hf r">{@render flower('fl', '#pc-xi')}</div>
+					<div class="hf l">{@render flower('fl', '#pc-xi')}</div>
+					<!-- 折起来的半张红纸，切成碎片；每片都挖掉了喜字笔画，剪刀剪到哪片哪片掉下去 -->
+					<svg class="cut" viewBox="-150 -150 300 300" aria-hidden="true" data-order={JSON.stringify(SCRAP_ORDER)}>
+						{#each SCRAPS as p, i (i)}
+							<path
+								class="pz"
+								d={p.d}
+								data-x={p.x}
+								data-y={p.y}
+								fill="url(#pc-red)"
+								stroke="url(#pc-red)"
+								stroke-width=".8"
+								mask="url(#pc-xs)"
+								style="--dx:{p.dx}px;--rot:{p.rot}deg"
+							/>
+						{/each}
 						<path class="fold" d="M0 -150V150" stroke="#7d0910" stroke-width="2" opacity=".5" />
-						<path class="guide" d="M0 -148A148 148 0 0 1 0 148" fill="none" stroke="#f3cf7c" stroke-width="1.6" stroke-dasharray="5 5" />
-						<path class="line" d="M0 -148A148 148 0 0 1 0 148" fill="none" stroke="#5e050b" stroke-width="2.2" pathLength="1" />
-						<g class="sc">
-							<g transform="translate(0 -148)">
-								<g>
-									<animateMotion id="pc-mv" begin="indefinite" dur="1.8s" fill="freeze" rotate="auto" path="M0 0A148 148 0 0 1 0 296" />
-									<g transform="scale(1.8)">
-										<g transform="rotate(-14)">
-											<animateTransform attributeName="transform" type="rotate" values="-14;-1;-14" dur=".3s" begin="pc-mv.begin" repeatCount="6" fill="freeze" />
-											<path d="M-2 -2L32 -0.6L-2 2.6Z" fill="url(#pc-gd)" />
-											<path d="M0 0L-9 -5" stroke="#d9a03f" stroke-width="3" />
-											<ellipse cx="-17" cy="-8" rx="8" ry="6" fill="none" stroke="#c8161d" stroke-width="3.4" />
-										</g>
-										<g transform="rotate(14)">
-											<animateTransform attributeName="transform" type="rotate" values="14;1;14" dur=".3s" begin="pc-mv.begin" repeatCount="6" fill="freeze" />
-											<path d="M-2 2L32 0.6L-2 -2.6Z" fill="url(#pc-gd)" />
-											<path d="M0 0L-9 5" stroke="#d9a03f" stroke-width="3" />
-											<ellipse cx="-17" cy="8" rx="8" ry="6" fill="none" stroke="#c8161d" stroke-width="3.4" />
-										</g>
-										<circle r="2.4" fill="#8a5a12" />
-									</g>
-								</g>
-							</g>
-						</g>
 					</svg>
+					<!-- 剪刀：JS 改 left/top/--r 让它左右乱闪，刀口一直开合 -->
+					<div class="scis">
+						<svg viewBox="-40 -40 80 80">
+							<g transform="rotate(-16)">
+								<animateTransform attributeName="transform" type="rotate" values="-16;-1;-16" dur=".22s" repeatCount="indefinite" />
+								<path d="M-2 -2L34 -0.6L-2 2.6Z" fill="url(#pc-gd)" />
+								<path d="M0 0L-9 -5" stroke="#d9a03f" stroke-width="3" />
+								<ellipse cx="-18" cy="-8" rx="9" ry="6.5" fill="none" stroke="#c8161d" stroke-width="3.6" />
+							</g>
+							<g transform="rotate(16)">
+								<animateTransform attributeName="transform" type="rotate" values="16;1;16" dur=".22s" repeatCount="indefinite" />
+								<path d="M-2 2L34 0.6L-2 -2.6Z" fill="url(#pc-gd)" />
+								<path d="M0 0L-9 5" stroke="#d9a03f" stroke-width="3" />
+								<ellipse cx="-18" cy="8" rx="9" ry="6.5" fill="none" stroke="#c8161d" stroke-width="3.6" />
+							</g>
+							<circle r="2.6" fill="#8a5a12" />
+						</svg>
+						<i class="spark"></i>
+					</div>
 				</div>
 			</div>
 			<div class="cv-tx">
@@ -515,10 +528,10 @@
 		right: calc(7 * var(--u));
 	}
 	#pc-cv:global(.play) .lt {
-		animation: pc-drop 1.1s 4.5s cubic-bezier(0.3, 1.35, 0.5, 1) forwards;
+		animation: pc-drop 1.1s 4.9s cubic-bezier(0.3, 1.35, 0.5, 1) forwards;
 	}
 	#pc-cv:global(.play) .lt.r {
-		animation-delay: 4.7s;
+		animation-delay: 5.1s;
 	}
 	@keyframes pc-drop {
 		to {
@@ -526,10 +539,10 @@
 		}
 	}
 	#pc-cv:global(.play) .lt .lg {
-		animation: pc-lit 0.9s 5.4s ease forwards;
+		animation: pc-lit 0.9s 5.8s ease forwards;
 	}
 	#pc-cv:global(.play) .lt .lb {
-		animation: pc-lit2 0.9s 5.4s ease forwards;
+		animation: pc-lit2 0.9s 5.8s ease forwards;
 	}
 	@keyframes pc-lit {
 		60% {
@@ -597,8 +610,8 @@
 	}
 	#pc-cv:global(.play) .cv-glow {
 		animation:
-			pc-glow 1.2s 4.3s ease-out forwards,
-			pc-turn 40s 4.3s linear infinite;
+			pc-glow 1.2s 4.7s ease-out forwards,
+			pc-turn 40s 4.7s linear infinite;
 	}
 	@keyframes pc-glow {
 		to {
@@ -620,7 +633,7 @@
 		transform: translateX(-25%);
 	}
 	#pc-cv:global(.play) .cv-win {
-		animation: pc-slide 1.1s 3.4s cubic-bezier(0.55, 0, 0.3, 1) forwards;
+		animation: pc-slide 1.1s 3.8s cubic-bezier(0.55, 0, 0.3, 1) forwards;
 	}
 	@keyframes pc-slide {
 		to {
@@ -668,19 +681,21 @@
 	.hf.l .fl {
 		left: 0;
 	}
-	/* 翻折着的那一半是纸背面，暗一点，展开时变亮 */
-	.hf.l .fl {
-		filter: brightness(0.72) drop-shadow(0 3px 4px rgba(40, 0, 4, 0.45));
-	}
+	
 	#pc-cv:global(.play) .hf.l {
-		animation: pc-unfold 1.1s 3.4s cubic-bezier(0.5, 0, 0.25, 1) forwards;
+		animation: pc-unfold 1.1s 3.8s cubic-bezier(0.5, 0, 0.25, 1) forwards;
 	}
+	/* 展开到一半时是纸背面朝人，暗一下 */
 	#pc-cv:global(.play) .hf.l .fl {
-		animation: pc-bright 1.1s 3.4s ease-in forwards;
+		animation: pc-bright 1.1s 3.8s ease-in forwards;
 	}
 	@keyframes pc-bright {
+		from,
 		to {
 			filter: brightness(1) drop-shadow(0 3px 4px rgba(40, 0, 4, 0.45));
+		}
+		35% {
+			filter: brightness(0.7) drop-shadow(0 3px 4px rgba(40, 0, 4, 0.45));
 		}
 	}
 	@keyframes pc-unfold {
@@ -715,75 +730,108 @@
 			transform: rotateY(105deg);
 		}
 	}
-	/* 剪纸层：空白红纸、虚线、剪刀、废纸 */
+	/* 剪纸层：碎片 + 剪刀 */
 	.cut {
 		position: absolute;
 		inset: 0;
 		width: 100%;
 		height: 100%;
 		overflow: visible;
-		filter: drop-shadow(0 3px 4px rgba(40, 0, 4, 0.45));
 	}
-	.cut .w1,
-	.cut .w2 {
+	/* 整张纸的影子（碎片本身不带影子，免得影子落进笔画缝里，提前把字描出来）；开剪后淡掉 */
+	.sheet {
+		position: absolute;
+		left: 50%;
+		top: 0;
+		width: 50%;
+		height: 100%;
+		box-shadow: 0 6px 14px rgba(40, 0, 4, 0.5);
+	}
+	#pc-cv:global(.play) .sheet {
+		animation: pc-fade 0.6s 1.2s forwards;
+	}
+	.pz:global(.off) {
+		filter: drop-shadow(0 4px 5px rgba(40, 0, 4, 0.45));
+	}
+	.pz {
 		transform-box: fill-box;
 		transform-origin: 50% 50%;
 	}
-	.cut .guide,
-	.cut .sc {
-		opacity: 0;
+	.pz:global(.off) {
+		animation: pc-piece 0.95s cubic-bezier(0.45, 0, 0.9, 0.55) forwards;
 	}
-	.cut .line {
-		stroke-dasharray: 1;
-		stroke-dashoffset: 1;
-	}
-	#pc-cv:global(.play) .cut .guide {
-		animation:
-			pc-show 0.5s 0.6s forwards,
-			pc-fade 0.3s 2.8s forwards;
-	}
-	#pc-cv:global(.play) .cut .sc {
-		animation:
-			pc-show 0.3s 0.6s forwards,
-			pc-fade 0.4s 2.8s forwards;
-	}
-	#pc-cv:global(.play) .cut .line {
-		animation:
-			pc-draw 1.8s 0.9s linear forwards,
-			pc-fade 0.3s 2.8s forwards;
-	}
-	#pc-cv:global(.play) .cut .w1 {
-		animation: pc-fall-1 1s 2.8s cubic-bezier(0.5, 0, 0.9, 0.6) forwards;
-	}
-	#pc-cv:global(.play) .cut .w2 {
-		animation: pc-fall-2 1s 2.85s cubic-bezier(0.5, 0, 0.9, 0.6) forwards;
-	}
-	#pc-cv:global(.play) .cut .blank {
-		animation: pc-fade 0.55s 2.9s ease forwards;
+	@keyframes pc-piece {
+		18% {
+			transform: translate(calc(var(--dx) * 0.12), -8px) rotate(calc(var(--rot) * 0.15));
+		}
+		to {
+			transform: translate(var(--dx), 480px) rotate(var(--rot));
+			opacity: 0;
+		}
 	}
 	#pc-cv:global(.play) .cut .fold {
-		animation: pc-fade 0.3s 3.3s forwards;
+		animation: pc-fade 0.3s 3.7s forwards;
 	}
-	@keyframes pc-show {
-		to {
+	.scis {
+		position: absolute;
+		left: 120%;
+		top: -10%;
+		width: 34%;
+		aspect-ratio: 1;
+		margin: -17% 0 0 -17%;
+		opacity: 0;
+		transform: rotate(var(--r, -20deg)) scale(1.1);
+		transition:
+			left 0.16s cubic-bezier(0.3, 0.8, 0.3, 1),
+			top 0.16s cubic-bezier(0.3, 0.8, 0.3, 1),
+			transform 0.16s cubic-bezier(0.3, 0.8, 0.3, 1),
+			opacity 0.25s;
+		filter: drop-shadow(0 4px 6px rgba(30, 0, 0, 0.5));
+		pointer-events: none;
+	}
+	.scis svg {
+		display: block;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+	.scis:global(.on) {
+		opacity: 1;
+		transform: rotate(var(--r, -20deg));
+	}
+	.scis:global(.gone) {
+		opacity: 0;
+		transform: rotate(var(--r, -20deg)) translate(160%, -60%) scale(0.6);
+		transition:
+			opacity 0.4s,
+			transform 0.5s ease-in;
+	}
+	/* 剪一下闪一下：刀尖处的金色星光 */
+	.spark {
+		position: absolute;
+		left: 74%;
+		top: 50%;
+		width: 34%;
+		aspect-ratio: 1;
+		margin: -17% 0 0 -17%;
+		border-radius: 50%;
+		background:
+			radial-gradient(circle, #fffbe6 0 12%, rgba(255, 220, 130, 0.9) 22%, rgba(255, 200, 90, 0) 55%),
+			conic-gradient(from 45deg, transparent 0 20deg, rgba(255, 236, 170, 0.9) 20deg 25deg, transparent 25deg 110deg, rgba(255, 236, 170, 0.9) 110deg 115deg, transparent 115deg 200deg, rgba(255, 236, 170, 0.9) 200deg 205deg, transparent 205deg 290deg, rgba(255, 236, 170, 0.9) 290deg 295deg, transparent 295deg);
+		opacity: 0;
+		transform: scale(0.2);
+	}
+	.spark:global(.sn) {
+		animation: pc-spark 0.32s ease-out;
+	}
+	@keyframes pc-spark {
+		30% {
 			opacity: 1;
+			transform: scale(1.15) rotate(20deg);
 		}
-	}
-	@keyframes pc-draw {
 		to {
-			stroke-dashoffset: 0;
-		}
-	}
-	@keyframes pc-fall-1 {
-		to {
-			transform: translate(60px, 420px) rotate(70deg);
 			opacity: 0;
-		}
-	}
-	@keyframes pc-fall-2 {
-		to {
-			transform: translate(30px, 380px) rotate(-50deg);
-			opacity: 0;
+			transform: scale(1.5) rotate(40deg);
 		}
 	}
 
@@ -799,13 +847,13 @@
 		animation: pc-rise 0.9s ease-out forwards;
 	}
 	#pc-cv:global(.play) .cv-s {
-		animation-delay: 4.9s;
+		animation-delay: 5.3s;
 	}
 	#pc-cv:global(.play) .cv-nm {
-		animation-delay: 5.1s;
+		animation-delay: 5.5s;
 	}
 	#pc-cv:global(.play) .cv-dt {
-		animation-delay: 5.35s;
+		animation-delay: 5.75s;
 	}
 	@keyframes pc-rise {
 		from {
@@ -864,8 +912,8 @@
 	}
 	#pc-cv:global(.play) .cv-tap {
 		animation:
-			pc-show 0.6s 5.8s forwards,
-			breathe 2.4s 6.4s ease-in-out infinite;
+			pc-show 0.6s 6.2s forwards,
+			breathe 2.4s 6.8s ease-in-out infinite;
 	}
 	@keyframes breathe {
 		0%,
@@ -1507,7 +1555,9 @@
 		.rv {
 			transition: none;
 		}
-		#pc-cv .cut {
+		#pc-cv .cut,
+		#pc-cv .sheet,
+		#pc-cv .scis {
 			display: none;
 		}
 		#pc-cv .cv-win,
