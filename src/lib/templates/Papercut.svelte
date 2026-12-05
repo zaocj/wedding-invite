@@ -95,6 +95,13 @@
 	const SHAPES = ['hai', 'arch', 'oct', 'arch'];
 	const shapeOf = (i: number) => (i === 0 ? 'moon' : SHAPES[(i - 1) % SHAPES.length]);
 
+	/** 开屏：字后面往上飘的金粉（位置、延迟、时长、大小、横向漂移；写死，服务端每次输出一样） */
+	const DUST = [
+		[8, 0, 7, 3, 14], [18, 2.6, 8, 2, -10], [27, 1.2, 6.5, 4, 8], [36, 3.8, 7.5, 2, -12], [44, 0.6, 8.5, 3, 10],
+		[52, 2.1, 7, 2, -8], [60, 4.4, 6.8, 3, 12], [68, 1.5, 7.8, 2, -14], [76, 3.1, 7.2, 4, 9], [85, 0.3, 8.2, 2, -9],
+		[92, 2.9, 7.4, 3, 11], [14, 4.9, 7.9, 2, 7], [57, 5.6, 6.6, 2, -6], [81, 5.1, 7.6, 3, -11]
+	].map(([x, d, t, s, dx]) => ({ x, d, t, s, dx }));
+
 	/** 开屏：折起来的半张红纸切成的碎片（剪刀每剪一下掉一块） */
 	const SCRAPS = scraps();
 
@@ -185,6 +192,17 @@
 			</div>
 			<div class="cv-stage">
 				<div class="cv-glow"></div>
+				<!-- 字后面：一圈金线圆环慢慢描出来，八个小菱形点缀，再有金粉往上飘 -->
+				<svg class="cv-ring" viewBox="-180 -180 360 360" aria-hidden="true">
+					<circle class="rg1" r="174" pathLength="1" />
+					<circle class="rg2" r="167" pathLength="1" />
+					{#each [0, 45, 90, 135, 180, 225, 270, 315] as a (a)}
+						<path class="rgd" d="M0 -176.5L3.5 -170.5L0 -164.5L-3.5 -170.5Z" transform="rotate({a})" style="--d:{5.3 + a / 900}s" />
+					{/each}
+				</svg>
+				<div class="cv-dust" aria-hidden="true">
+					{#each DUST as d, i (i)}<i style="left:{d.x}%;--d:{d.d}s;--t:{d.t}s;--s:{d.s}px;--dx:{d.dx}px"></i>{/each}
+				</div>
 				<div class="cv-win">
 					<i class="sheet"></i>
 					<div class="hf r">{@render flower('fl', '#pc-xi')}</div>
@@ -592,38 +610,108 @@
 			transform: none;
 		}
 	}
-	/* 窗花后面的金光 + 慢慢转的光芒 */
+	/* 字后面：金线圆环里透出暖光，像灯光照着一扇圆窗（不要放射光芒） */
 	.cv-glow {
 		position: absolute;
-		left: -45%;
-		top: -45%;
-		width: 190%;
-		height: 190%;
+		left: -30%;
+		top: -30%;
+		width: 160%;
+		height: 160%;
 		border-radius: 50%;
-		background:
-			radial-gradient(circle, rgba(255, 206, 110, 0.85) 0 18%, rgba(255, 160, 60, 0.32) 34%, rgba(255, 150, 60, 0) 58%),
-			repeating-conic-gradient(from 0deg, rgba(255, 220, 140, 0.13) 0 5deg, rgba(255, 220, 140, 0) 5deg 15deg);
-		-webkit-mask: radial-gradient(circle, #000 30%, transparent 70%);
-		mask: radial-gradient(circle, #000 30%, transparent 70%);
+		background: radial-gradient(circle closest-side, rgba(255, 214, 140, 0.78) 0, rgba(255, 190, 110, 0.6) 42%, rgba(245, 160, 90, 0.4) 66%, rgba(245, 160, 90, 0) 70.5%, rgba(255, 170, 90, 0.12) 74%, rgba(200, 40, 40, 0) 100%);
 		opacity: 0;
-		transform: scale(0.5);
+		transform: scale(0.7);
 	}
 	#pc-cv:global(.play) .cv-glow {
-		animation:
-			pc-glow 1.2s 4.7s ease-out forwards,
-			pc-turn 40s 4.7s linear infinite;
+		animation: pc-glow 1.6s 4.7s ease-out forwards;
 	}
 	@keyframes pc-glow {
 		to {
 			opacity: 1;
+			transform: none;
 		}
 	}
-	@keyframes pc-turn {
-		from {
-			transform: scale(1) rotate(0);
-		}
+	/* 金线圆环：两圈细线从顶上描一圈，菱形依次点亮 */
+	.cv-ring {
+		position: absolute;
+		left: -10%;
+		top: -10%;
+		width: 120%;
+		height: 120%;
+		overflow: visible;
+		transform: rotate(-90deg);
+	}
+	.cv-ring circle {
+		fill: none;
+		stroke: #f0c86e;
+		stroke-dasharray: 1;
+		stroke-dashoffset: 1;
+	}
+	.rg1 {
+		stroke-width: 1.4;
+		opacity: 0.85;
+	}
+	.rg2 {
+		stroke-width: 0.7;
+		opacity: 0.55;
+	}
+	.rgd {
+		fill: #f3cf7c;
+		opacity: 0;
+	}
+	#pc-cv:global(.play) .rg1 {
+		animation: pc-draw 1.6s 4.6s cubic-bezier(0.5, 0, 0.3, 1) forwards;
+	}
+	#pc-cv:global(.play) .rg2 {
+		animation: pc-draw 1.6s 4.8s cubic-bezier(0.5, 0, 0.3, 1) forwards;
+	}
+	@keyframes pc-draw {
 		to {
-			transform: scale(1) rotate(360deg);
+			stroke-dashoffset: 0;
+		}
+	}
+	#pc-cv:global(.play) .rgd {
+		animation: pc-show 0.4s var(--d) forwards;
+	}
+	/* 金粉：从字的下方慢慢往上飘、闪一闪 */
+	.cv-dust {
+		position: absolute;
+		left: -12%;
+		right: -12%;
+		top: -20%;
+		bottom: -10%;
+		pointer-events: none;
+	}
+	.cv-dust i {
+		position: absolute;
+		bottom: 0;
+		width: var(--s);
+		height: var(--s);
+		border-radius: 50%;
+		background: #ffe2a0;
+		box-shadow: 0 0 6px 1px rgba(255, 210, 120, 0.8);
+		opacity: 0;
+	}
+	#pc-cv:global(.play) .cv-dust i {
+		animation: pc-dust var(--t) calc(5.2s + var(--d)) linear infinite;
+	}
+	@keyframes pc-dust {
+		0% {
+			opacity: 0;
+			transform: translate(0, 0);
+		}
+		15% {
+			opacity: 0.9;
+		}
+		50% {
+			opacity: 0.4;
+		}
+		70% {
+			opacity: 0.85;
+		}
+		100% {
+			opacity: 0;
+			transform: translate(var(--dx), -330px);
 		}
 	}
 	.cv-win {
@@ -1568,6 +1656,17 @@
 		}
 		#pc-cv .hf.l .fl {
 			filter: none;
+			animation: none !important;
+		}
+		#pc-cv .cv-dust {
+			display: none;
+		}
+		#pc-cv .cv-ring circle {
+			stroke-dashoffset: 0;
+			animation: none !important;
+		}
+		#pc-cv .rgd {
+			opacity: 1;
 			animation: none !important;
 		}
 		#pc-cv .cv-stage,
