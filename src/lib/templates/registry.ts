@@ -18,6 +18,7 @@ import Boarding from './Boarding.svelte';
 import Sunflower from './Sunflower.svelte';
 import Popup from './Popup.svelte';
 import Papercut from './Papercut.svelte';
+import BlackTie from './BlackTie.svelte';
 
 /** 编辑器根据这个清单决定显示哪些表单项 */
 export type FieldKey = keyof InvitationData;
@@ -245,6 +246,18 @@ export const templates: TemplateDef[] = [
 		themeColor: '#a8101a',
 		plaza: { order: 17, tint: '#f6dcd6', highlights: ['剪纸开屏', '竖排婚书', '窗花相框', '父母可用'] },
 		labels: { coverSubtitle: { label: '喜事称呼', placeholder: '不填自动生成，如 新婚之喜 / 爱子囍儿媳新婚之喜' } }
+	},
+	{
+		id: 'black-tie',
+		name: '黑白礼服',
+		description: '高奢极简西式：细线画出新人字母徽章，轻触后幕布上下拉开，黑白大片与大量留白',
+		component: BlackTie,
+		fields: [...COMMON, 'city', 'receptionTime', 'coverPhoto', 'coverSubtitle'],
+		...rule('black-tie'),
+		galleryMax: 9,
+		themeColor: '#faf9f6',
+		plaza: { order: 18, tint: '#efeeea', highlights: ['字母徽章开屏', '黑白极简', '相册 9 张', '回执'] },
+		labels: { coverSubtitle: { label: '英文名（做字母徽章）', placeholder: "如 Zimo & Nian'an，不填用中文名" } }
 	}
 ];
 

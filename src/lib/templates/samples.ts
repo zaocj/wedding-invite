@@ -139,6 +139,7 @@ export function sampleFor(templateId: string): InvitationData {
 	if (templateId === 'forest-natural') return SAMPLE_FOREST;
 	if (templateId === 'ink-wash' || templateId === 'papercut') return SAMPLE_INK;
 	if (templateId === 'editorial') return SAMPLE_EDITORIAL;
+	if (templateId === 'black-tie') return { ...SAMPLE_EDITORIAL, tagline: '', coverSubtitle: "Zimo & Nian'an" };
 	if (templateId === 'bloom') return { ...SAMPLE_EDITORIAL, tagline: '' };
 	if (templateId === 'vinyl') return SAMPLE_VINYL;
 	if (templateId === 'cinema') return SAMPLE_CINEMA;
