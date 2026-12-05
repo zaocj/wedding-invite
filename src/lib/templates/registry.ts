@@ -17,6 +17,7 @@ import Cinema from './Cinema.svelte';
 import Boarding from './Boarding.svelte';
 import Sunflower from './Sunflower.svelte';
 import Popup from './Popup.svelte';
+import Papercut from './Papercut.svelte';
 
 /** 编辑器根据这个清单决定显示哪些表单项 */
 export type FieldKey = keyof InvitationData;
@@ -232,6 +233,18 @@ export const templates: TemplateDef[] = [
 		galleryMax: 8,
 		themeColor: '#ffeef0',
 		plaza: { order: 16, tint: '#ffe7e3', highlights: ['立体书开屏', '章节式排版', '相册 8 张', '回执'] }
+	},
+	{
+		id: 'papercut',
+		name: '红囍剪纸',
+		description: '金剪刀剪开一张对折红纸，展开成双喜窗花，红灯笼亮起；新人和父母都能发',
+		component: Papercut,
+		fields: [...COMMON, 'city', 'receptionTime', 'lunar', 'coverPhoto', 'coverSubtitle', 'hosts'],
+		...rule('papercut'),
+		galleryMax: 8,
+		themeColor: '#a8101a',
+		plaza: { order: 17, tint: '#f6dcd6', highlights: ['剪纸开屏', '竖排婚书', '窗花相框', '父母可用'] },
+		labels: { coverSubtitle: { label: '喜事称呼', placeholder: '不填自动生成，如 新婚之喜 / 爱子囍儿媳新婚之喜' } }
 	}
 ];
 

@@ -15,7 +15,7 @@ const PORT = 9335;
 // 开屏没点开前几乎是空白的模板：先点一下，截「开花」后的画面
 const TAP_FIRST = new Set(['watercolor']);
 // 开屏是一段较长动画的模板：多等一会，截动画播完后的画面（毫秒）
-const WAIT = { bloom: 5400, vinyl: 4300, cinema: 5600, boarding: 5600, sunflower: 5000, popup: 4400 };
+const WAIT = { bloom: 5400, vinyl: 4300, cinema: 5600, boarding: 5600, sunflower: 5000, popup: 4400, papercut: 6600 };
 
 // 不 import registry.ts（它引用 .svelte）：从源码里读出模板 id
 const ids =

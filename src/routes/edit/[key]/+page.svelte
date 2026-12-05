@@ -185,6 +185,9 @@
 				{#if isParents}
 					<fieldset class="row">
 						<legend>以谁的名义发</legend>
+						{#if def.audiences.includes('couple')}
+							<label class="radio"><input type="radio" name="audience" value="couple" bind:group={draft.audience} />新人自己</label>
+						{/if}
 						<label class="radio"><input type="radio" name="audience" value="groom-parents" bind:group={draft.audience} />男方父母</label>
 						<label class="radio"><input type="radio" name="audience" value="bride-parents" bind:group={draft.audience} />女方父母</label>
 					</fieldset>
@@ -206,9 +209,9 @@
 					<label class="f"><span>{lab('tagline', '首屏标语')}</span><input bind:value={draft.tagline} maxlength="40" placeholder={ph('tagline', '如 佳期已定 · 敬候佳音')} /></label>
 				{/if}
 				{#if has('coverSubtitle')}
-					<label class="f"><span>开屏称呼</span><input bind:value={draft.coverSubtitle} maxlength="30" placeholder="不填自动生成，如 爱子囍儿媳新婚之喜" /></label>
+					<label class="f"><span>{lab('coverSubtitle', '开屏称呼')}</span><input bind:value={draft.coverSubtitle} maxlength="30" placeholder={ph('coverSubtitle', '不填自动生成，如 爱子囍儿媳新婚之喜')} /></label>
 				{/if}
-				{#if has('hosts')}
+				{#if has('hosts') && (draft.audience ?? 'couple') !== 'couple'}
 					<div class="f">
 						<span>长辈署名<small>女方父母版按习惯可以不填</small></span>
 						{#each draft.hosts ?? [] as h, i (i)}

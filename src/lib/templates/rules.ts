@@ -32,7 +32,8 @@ export const TEMPLATE_RULES: Record<string, TemplateRule> = {
 	cinema: { audiences: ['couple'], required: BASE_REQUIRED },
 	boarding: { audiences: ['couple'], required: BASE_REQUIRED },
 	sunflower: { audiences: ['couple'], required: BASE_REQUIRED },
-	popup: { audiences: ['couple'], required: BASE_REQUIRED }
+	popup: { audiences: ['couple'], required: BASE_REQUIRED },
+	papercut: { audiences: ['couple', 'groom-parents', 'bride-parents'], required: BASE_REQUIRED }
 };
 
 export const AUDIENCE_LABELS: Record<Audience, string> = {
